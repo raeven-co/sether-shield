@@ -22,6 +22,7 @@ export interface ScrubResult {
 export interface RedactionRecord {
   id: string;
   pageUrl: string;
+  /** English label from labelFor(), or a rule name. Translated when shown. */
   category: string;
   redactedValue: string;
   timestamp: number;
@@ -37,6 +38,8 @@ export interface SiteSettings {
   disabledSites?: string[];
   /** Allowlist of origins (e.g. "https://chatgpt.com") where shield is active. */
   allowedSites: string[];
+  /** Which one-time allowlist fix-ups have run (see migrateSiteSettings). */
+  defaultsRev?: number;
 }
 
 /** Global on/off settings. */
@@ -45,7 +48,7 @@ export interface Settings {
   language?: string;
   autoRedact?: boolean;
   /**
-   * Replacement strategy. false/undefined = mask ("e***@g***.com");
+   * Replacement strategy. false/undefined = mask ("e•••@g•••.com");
    * true = decoy mode — realistic fake values (John Doe, fictional phones)
    * that read naturally to the LLM and can be restored from the session vault.
    */
@@ -85,7 +88,15 @@ export type Message =
   | { action: 'getStatus' }
   | { action: 'updateBadge'; count: number }
   | { action: 'scanDocument' }
-  | { action: 'contextAction'; mode: 'redact' | 'mask' | 'decoy'; selectionText: string };
+  | { action: 'contextAction'; mode: 'redact' | 'mask' | 'decoy'; selectionText: string }
+  | { action: 'openComposer' }
+  | { action: 'composerInsert'; text: string };
+
+/** Content script's answer to composerInsert. */
+export interface InsertResponse {
+  ok: boolean;
+  reason?: 'site-not-enabled' | 'no-editor' | 'empty';
+}
 
 export interface StatusResponse {
   matchCount: number;

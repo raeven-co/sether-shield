@@ -8,8 +8,14 @@
 // 5. Grant content scripts access to chrome.storage.session (the restore
 //    vault) — memory-only storage that survives tab reloads, never disk
 //
+// 6. Open the Sether Composer (side panel, or a tab where side panels are
+//    unavailable) from the page's shield, the right-click menu, or a shortcut
+//
 // This service worker makes ZERO network calls.
 // All detection runs in the content script; the service worker is a thin relay.
+
+import { putComposerInbox } from './storage.js';
+import { openComposer } from './open-composer.js';
 
 // chrome.storage.session is invisible to content scripts until the trusted
 // context (this worker) raises its access level. Runs at top level so it
@@ -23,6 +29,7 @@ try {
 // ── Context menu (right-click → Sether Shield → …) ────────────────────────────
 
 const MENU_PARENT = 'sether-shield';
+const MENU_COMPOSER = 'sether-composer';
 const MENU_ACTIONS: Record<string, 'redact' | 'mask' | 'decoy'> = {
   'sether-redact': 'redact',
   'sether-mask': 'mask',
@@ -56,6 +63,12 @@ function buildMenus(): void {
       title: chrome.i18n.getMessage('ctxDecoy') || 'Swap for a decoy',
       contexts: ['selection'],
     });
+    chrome.contextMenus.create({
+      id: MENU_COMPOSER,
+      parentId: MENU_PARENT,
+      title: chrome.i18n.getMessage('composerOpenSelection') || 'Open in Sether Composer',
+      contexts: ['selection'],
+    });
   });
 }
 
@@ -63,6 +76,12 @@ chrome.runtime.onInstalled.addListener(buildMenus);
 chrome.runtime.onStartup.addListener(buildMenus);
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === MENU_COMPOSER) {
+    // Open first: the gesture does not survive an await.
+    void openComposer(tab?.windowId);
+    await putComposerInbox(info.selectionText ?? '');
+    return;
+  }
   const mode = MENU_ACTIONS[String(info.menuItemId)];
   if (!mode || !tab?.id) return;
   try {
@@ -78,7 +97,11 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 
 // ── Keyboard shortcut ─────────────────────────────────────────────────────────
 
-chrome.commands.onCommand.addListener(async (command: string) => {
+chrome.commands.onCommand.addListener(async (command: string, tab?: chrome.tabs.Tab) => {
+  if (command === 'open-composer') {
+    void openComposer(tab?.windowId);
+    return;
+  }
   if (command === 'trigger-scan') {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab?.id) {
@@ -96,6 +119,10 @@ chrome.commands.onCommand.addListener(async (command: string) => {
 chrome.runtime.onMessage.addListener((message, sender) => {
   // Only accept messages from our own content scripts (not external pages)
   if (sender.id !== chrome.runtime.id) return;
+  if (message.action === 'openComposer') {
+    void openComposer(sender.tab?.windowId);
+    return;
+  }
   if (message.action === 'updateBadge' && sender.tab?.id) {
     const count = message.count as number;
 

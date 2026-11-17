@@ -154,9 +154,9 @@ check('lifecycle: restore survives user edits', restoreText(edited).startsWith(p
 
 // mask collisions: first mapping wins, second skipped (never mis-restored)
 const log2 = new Map();
-if (!log2.has('G***')) log2.set('G***', 'Godfrey');
-if (!log2.has('G***')) log2.set('G***', 'Gabriel');
-check('collision: first mask mapping wins', log2.get('G***') === 'Godfrey');
+if (!log2.has('G•••')) log2.set('G•••', 'Godfrey');
+if (!log2.has('G•••')) log2.set('G•••', 'Gabriel');
+check('collision: first mask mapping wins', log2.get('G•••') === 'Godfrey');
 
 // ── 4. Reformatted-echo restore (v0.5.0 regression pack) ─────────────────────
 // The real content.ts restore path, tested directly: AI renderers put line

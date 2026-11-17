@@ -78,6 +78,46 @@ export function labelFor(type: string): string {
   return FRIENDLY[type] ?? type.toLowerCase().replace(/_/g, ' ');
 }
 
+/** Locale key for each English label labelFor() returns, plus the labels the
+ *  content script stores itself. Labels stay English where they are data
+ *  (scrub placeholders like [email-1], stored redaction history); only the
+ *  on-screen text is translated, so old history records translate too. */
+const LABEL_KEYS = new Map<string, string>([
+  ['email', 'catEmail'],
+  ['phone', 'catPhone'],
+  ['card number', 'catCardNumber'],
+  ['SSN', 'catSsn'],
+  ['IP address', 'catIpAddress'],
+  ['IBAN', 'catIban'],
+  ['name', 'catName'],
+  ['date of birth', 'catDob'],
+  ['passport', 'catPassport'],
+  ['address', 'catAddress'],
+  ['token', 'catToken'],
+  ['secret', 'catSecret'],
+  ['national ID', 'catNationalId'],
+  ['database URI', 'catDbUri'],
+  ['credential', 'catCredential'],
+  ['private key', 'catPrivateKey'],
+  ['API key', 'catApiKey'],
+  ['password', 'catPassword'],
+  ['AWS key', 'catAwsKey'],
+  ['GitHub token', 'catGithubToken'],
+  ['Slack token', 'catSlackToken'],
+  ['Stripe key', 'catStripeKey'],
+  ['custom', 'catCustom'],
+  ['custom rule', 'catCustomRule'],
+  ['watchlist', 'catWatchlist'],
+  ['redacted', 'catRedacted'],
+  ['selection', 'catSelection'],
+]);
+
+/** Locale key for a category label, or undefined when it has none (a user's
+ *  own rule name). */
+export function categoryKey(label: string): string | undefined {
+  return LABEL_KEYS.get(label);
+}
+
 // ── English conversational name anchors ───────────────────────────────────────
 // The anchor's first letter may be upper- or lowercase, but the NAME itself
 // must be Capitalised — this keeps precision high ("my name is on the list"
@@ -311,6 +351,23 @@ export function detect(text: string): Match[] {
   return resolveOverlaps(all);
 }
 
+/** 1–3 capitalised words, letters only — treat as a person/org name so decoys
+ *  come from the realistic name pool instead of shape-scrambled gibberish. */
+function looksLikeName(s: string): boolean {
+  return /^[\p{Lu}][\p{L}''.-]*(?:\s+[\p{Lu}][\p{L}''.-]*){0,2}$/u.test(s.trim());
+}
+
+/** Best alias type for a value whose detector type carries no alias shape
+ *  (watchlist terms, right-click selections): re-detect to see whether the
+ *  value IS a known PII shape, else fall back to NAME for name-looking text. */
+export function aliasTypeFor(value: string): string {
+  const inner = detect(value);
+  const whole = inner.find((m) => m.value.trim() === value.trim());
+  if (whole) return whole.type;
+  if (looksLikeName(value)) return 'NAME';
+  return 'SELECTION'; // unknown → shape-preserving randomisation in the engine
+}
+
 // Drop matches that overlap an already-accepted one (earliest start, then longest).
 function resolveOverlaps(matches: Match[]): Match[] {
   matches.sort((a, b) => a.start - b.start || b.end - b.start - (a.end - a.start));
@@ -377,57 +434,59 @@ export function restore(text: string, vault: VaultEntry[]): string {
 // Creates a human-readable masked preview of a detected value.
 // Used in suggestion cards and redaction history — the original value is
 // NEVER stored, only this masked form.
-
+// Masks use • rather than *: ChatGPT's composer (and other markdown editors)
+// turns **…** into bold and drops the asterisks, which mangled the mask and
+// left it unrestorable.
 export function maskValue(value: string, type: string): string {
   // Custom rules use their stored replacement string if available,
   // but we don't have rule metadata here — fall through to default.
   switch (type) {
     case 'EMAIL': {
       const atIdx = value.indexOf('@');
-      if (atIdx < 0) return '***@***.***';
+      if (atIdx < 0) return '•••@•••.•••';
       const local = value.slice(0, atIdx);
       const domain = value.slice(atIdx + 1);
-      const localMask = local.length > 1 ? local[0] + '***' : '***';
+      const localMask = local.length > 1 ? local[0] + '•••' : '•••';
       const domainParts = domain.split('.');
       const domainMask =
         domainParts.length > 1
-          ? (domainParts[0]?.[0] ?? '') + '***.' + domainParts.slice(1).join('.')
-          : '***';
+          ? (domainParts[0]?.[0] ?? '') + '•••.' + domainParts.slice(1).join('.')
+          : '•••';
       return `${localMask}@${domainMask}`;
     }
     case 'PHONE': {
-      if (value.length < 4) return '***';
-      return value.slice(0, 3) + '****' + value.slice(-2);
+      if (value.length < 4) return '•••';
+      return value.slice(0, 3) + '••••' + value.slice(-2);
     }
     case 'CC': {
       const clean = value.replace(/\s/g, '');
-      return '**** **** **** ' + clean.slice(-4);
+      return '•••• •••• •••• ' + clean.slice(-4);
     }
     case 'SSN':
-      return '***-**-' + value.slice(-4);
+      return '•••-••-' + value.slice(-4);
     case 'NAME':
-      return (value[0] ?? '') + '***';
+      return (value[0] ?? '') + '•••';
     case 'IBAN':
-      return value.slice(0, 4) + ' ****' + value.slice(-4);
+      return value.slice(0, 4) + ' ••••' + value.slice(-4);
     case 'NATIONAL_ID':
-      return value.slice(0, 2) + '***' + value.slice(-2);
+      return value.slice(0, 2) + '•••' + value.slice(-2);
     case 'IPV4':
-      return value.split('.').map((p, i) => (i === 0 ? p : '***')).join('.');
+      return value.split('.').map((p, i) => (i === 0 ? p : '•••')).join('.');
     case 'IPV6':
-      return value.slice(0, 4) + ':****';
+      return value.slice(0, 4) + ':••••';
     case 'DB_URI': {
-      // Mask the password: mongodb+srv://user:pass@host → mongodb+srv://user:***@host
+      // Mask the password: mongodb+srv://user:pass@host → mongodb+srv://user:•••@host
       const uriMatch = value.match(/(.*?:\/\/[^:]*:)([^@]+)(@.*)/);
-      if (uriMatch) return uriMatch[1] + '***' + uriMatch[3];
-      return value.slice(0, 12) + '***';
+      if (uriMatch) return uriMatch[1] + '•••' + uriMatch[3];
+      return value.slice(0, 12) + '•••';
     }
     case 'CREDENTIAL': {
-      // Mask the value: KEY=secretvalue → KEY=***
+      // Mask the value: KEY=secretvalue → KEY=•••
       const eqIdx = value.indexOf('=');
-      if (eqIdx >= 0) return value.slice(0, eqIdx + 1) + '***';
+      if (eqIdx >= 0) return value.slice(0, eqIdx + 1) + '•••';
       const colonIdx = value.indexOf(':');
-      if (colonIdx >= 0) return value.slice(0, colonIdx + 2) + '***';
-      return value.slice(0, 6) + '***';
+      if (colonIdx >= 0) return value.slice(0, colonIdx + 2) + '•••';
+      return value.slice(0, 6) + '•••';
     }
     case 'PRIVATE_KEY':
       return '-----BEGIN PRIVATE KEY----- [REDACTED]';
@@ -438,11 +497,11 @@ export function maskValue(value: string, type: string): string {
     case 'GITHUB_PAT':
     case 'SLACK_TOKEN':
     case 'STRIPE_KEY':
-      return value.length > 10 ? value.slice(0, 7) + '***' : '***';
+      return value.length > 10 ? value.slice(0, 7) + '•••' : '•••';
     case 'PASSWORD':
-      return '********';
+      return '••••••••';
     default:
-      if (value.length <= 4) return '***';
-      return value.slice(0, 2) + '***' + value.slice(-1);
+      if (value.length <= 4) return '•••';
+      return value.slice(0, 2) + '•••' + value.slice(-1);
   }
 }

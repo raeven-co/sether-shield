@@ -63,7 +63,7 @@
     "message": "Dismiss"
   },
   "headsUp": {
-    "message": "Heads up — your prompt still has $COUNT$ sensitive item(s).",
+    "message": "Your prompt still has $COUNT$ sensitive item(s). Send again to send it anyway.",
     "placeholders": {
       "COUNT": {
         "content": "$1"
@@ -141,5 +141,509 @@
   "ctxDecoy": {
     "message": "Swap for a decoy",
     "description": "Context menu: replace selection with a realistic decoy"
+  },
+  "itemsToScrubOne": {
+    "message": "1 item to scrub"
+  },
+  "itemsToScrub": {
+    "message": "$COUNT$ items to scrub",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgePasted": {
+    "message": "pasted"
+  },
+  "badgeDecoy": {
+    "message": "decoy"
+  },
+  "responseGuardTitle": {
+    "message": "AI Response Guard"
+  },
+  "echoedFromInput": {
+    "message": "Echoed from your input ($COUNT$):",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "detectedInReply": {
+    "message": "Detected in reply ($COUNT$):",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "maskInReply": {
+    "message": "Mask in reply"
+  },
+  "maskedInReply": {
+    "message": "Masked in the reply"
+  },
+  "nothingToMask": {
+    "message": "Not found in the reply"
+  },
+  "showRealValues": {
+    "message": "Show real values in this reply"
+  },
+  "restoredInReply": {
+    "message": "Restored $COUNT$ value(s) in the reply",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "nothingToRestore": {
+    "message": "Nothing to restore here"
+  },
+  "selectionScrubbed": {
+    "message": "Replaced with $VALUE$",
+    "placeholders": {
+      "VALUE": {
+        "content": "$1"
+      }
+    }
+  },
+  "selectionNotEditable": {
+    "message": "Select text inside the prompt box first"
+  },
+  "popupTagline": {
+    "message": "100% Local PII Guard"
+  },
+  "tabHome": {
+    "message": "Home"
+  },
+  "tabRules": {
+    "message": "Rules"
+  },
+  "tabSites": {
+    "message": "Sites"
+  },
+  "siteProtected": {
+    "message": "Protected"
+  },
+  "siteNotProtected": {
+    "message": "Not protected"
+  },
+  "siteReloadNeeded": {
+    "message": "Reload this page to start"
+  },
+  "siteUnavailable": {
+    "message": "Not available on this page"
+  },
+  "addSite": {
+    "message": "+ Add"
+  },
+  "rulesTitle": {
+    "message": "Scrub Rules"
+  },
+  "resetDefaults": {
+    "message": "Reset defaults"
+  },
+  "addRule": {
+    "message": "+ Add rule"
+  },
+  "rulesHint": {
+    "message": "Rules automatically detect and hide sensitive info when you type or paste. Toggle rules on/off as needed."
+  },
+  "noRules": {
+    "message": "No rules yet."
+  },
+  "badgeBuiltIn": {
+    "message": "built-in"
+  },
+  "ruleActive": {
+    "message": "Active · replaces with $VALUE$",
+    "placeholders": {
+      "VALUE": {
+        "content": "$1"
+      }
+    }
+  },
+  "editRule": {
+    "message": "Edit rule"
+  },
+  "confirmResetRules": {
+    "message": "Are you sure you want to reset all built-in rules back to their default settings?"
+  },
+  "watchlistTitle": {
+    "message": "My Watchlist"
+  },
+  "sampleFile": {
+    "message": "Sample file"
+  },
+  "importFile": {
+    "message": "Import file"
+  },
+  "watchlistHint": {
+    "message": "Download the sample, fill it with your own names, emails and IDs plus how to handle each one (redact, mask or decoy), then import it. Importing replaces the current watchlist. Terms are stored only on this device and never leave your browser."
+  },
+  "noWatchlist": {
+    "message": "No watchlist imported yet."
+  },
+  "termRedact": {
+    "message": "redact"
+  },
+  "termMask": {
+    "message": "mask"
+  },
+  "termDecoy": {
+    "message": "decoy"
+  },
+  "termAutoReplacement": {
+    "message": "auto-generated"
+  },
+  "removeFromWatchlist": {
+    "message": "Remove from watchlist"
+  },
+  "termsSampleDownloaded": {
+    "message": "Sample downloaded. Fill it in, then use Import file."
+  },
+  "termsFileTooLarge": {
+    "message": "File too large (512 KB max)."
+  },
+  "termsNoneFound": {
+    "message": "No terms found in the file."
+  },
+  "termsImported": {
+    "message": "$COUNT$ term(s) imported. Active on your protected sites now.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsLinesSkipped": {
+    "message": "$COUNT$ line(s) skipped.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsReadFailed": {
+    "message": "Could not read that file."
+  },
+  "sitesTitle": {
+    "message": "Protected Sites"
+  },
+  "resetSites": {
+    "message": "Reset"
+  },
+  "sitesHint": {
+    "message": "The shield only activates on these sites. Add any page you want protected."
+  },
+  "addCurrentPage": {
+    "message": "Add current page"
+  },
+  "noSites": {
+    "message": "No sites added yet."
+  },
+  "removeSite": {
+    "message": "Remove site"
+  },
+  "siteAdded": {
+    "message": "$HOST$ added",
+    "placeholders": {
+      "HOST": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteAlreadyListed": {
+    "message": "Already in your list"
+  },
+  "siteNoUrl": {
+    "message": "Could not get the current page URL."
+  },
+  "siteInternalPage": {
+    "message": "This page cannot be added (browser internal page)."
+  },
+  "siteTabReadFailed": {
+    "message": "Could not read the current tab."
+  },
+  "confirmResetSites": {
+    "message": "Reset protected sites back to the built-in AI platform defaults?"
+  },
+  "timeJustNow": {
+    "message": "just now"
+  },
+  "timeMinutesAgo": {
+    "message": "$COUNT$m ago",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeHoursAgo": {
+    "message": "$COUNT$h ago",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeDaysAgo": {
+    "message": "$COUNT$d ago",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "addRuleTitle": {
+    "message": "Add a Rule"
+  },
+  "editRuleTitle": {
+    "message": "Edit Rule"
+  },
+  "saveRule": {
+    "message": "Save rule"
+  },
+  "saveChanges": {
+    "message": "Save changes"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "ruleNameLabel": {
+    "message": "Rule name"
+  },
+  "ruleNamePlaceholder": {
+    "message": "e.g. My company ID"
+  },
+  "ruleTypeLabel": {
+    "message": "What should this rule detect?"
+  },
+  "presetCustom": {
+    "message": "Custom pattern"
+  },
+  "presetKeyword": {
+    "message": "Specific word or text"
+  },
+  "presetPhone": {
+    "message": "Phone numbers"
+  },
+  "presetId": {
+    "message": "ID numbers"
+  },
+  "presetAccount": {
+    "message": "Account numbers"
+  },
+  "presetAddress": {
+    "message": "Addresses"
+  },
+  "suggestionsLabel": {
+    "message": "Choose a suggestion to autofill"
+  },
+  "keywordLabel": {
+    "message": "Text to look for"
+  },
+  "keywordPlaceholder": {
+    "message": "e.g. Project Alpha, ACME Corp"
+  },
+  "keywordHint": {
+    "message": "Any message containing this text will be flagged. Not case-sensitive."
+  },
+  "patternLabel": {
+    "message": "Regex pattern (advanced)"
+  },
+  "patternInvalid": {
+    "message": "Invalid regex pattern"
+  },
+  "patternTooComplex": {
+    "message": "Regex is too complex (potential ReDoS risk)"
+  },
+  "patternHint": {
+    "message": "Use a regular expression for precise matching."
+  },
+  "replacementLabel": {
+    "message": "Replace detected text with"
+  },
+  "replacementPlaceholder": {
+    "message": "e.g. [REDACTED]"
+  },
+  "replacementHint": {
+    "message": "How the sensitive text should show up in scrub previews, e.g. [REDACTED] or [MY-ID]."
+  },
+  "catEmail": {
+    "message": "Email"
+  },
+  "catPhone": {
+    "message": "Phone"
+  },
+  "catCardNumber": {
+    "message": "Card number"
+  },
+  "catSsn": {
+    "message": "SSN"
+  },
+  "catIpAddress": {
+    "message": "IP address"
+  },
+  "catIban": {
+    "message": "IBAN"
+  },
+  "catName": {
+    "message": "Name"
+  },
+  "catDob": {
+    "message": "Date of birth"
+  },
+  "catPassport": {
+    "message": "Passport"
+  },
+  "catAddress": {
+    "message": "Address"
+  },
+  "catToken": {
+    "message": "Token"
+  },
+  "catSecret": {
+    "message": "Secret"
+  },
+  "catNationalId": {
+    "message": "National ID"
+  },
+  "catDbUri": {
+    "message": "Database URI"
+  },
+  "catCredential": {
+    "message": "Credential"
+  },
+  "catPrivateKey": {
+    "message": "Private key"
+  },
+  "catApiKey": {
+    "message": "API key"
+  },
+  "catPassword": {
+    "message": "Password"
+  },
+  "catAwsKey": {
+    "message": "AWS key"
+  },
+  "catGithubToken": {
+    "message": "GitHub token"
+  },
+  "catSlackToken": {
+    "message": "Slack token"
+  },
+  "catStripeKey": {
+    "message": "Stripe key"
+  },
+  "catCustom": {
+    "message": "Custom"
+  },
+  "catCustomRule": {
+    "message": "Custom rule"
+  },
+  "catWatchlist": {
+    "message": "Watchlist"
+  },
+  "catRedacted": {
+    "message": "Redacted"
+  },
+  "catSelection": {
+    "message": "Selection"
+  },
+  "ruleNationalId": {
+    "message": "National Identification Number"
+  },
+  "ruleTaxId": {
+    "message": "Employer ID / Tax Number"
+  },
+  "ruleDobVerbal": {
+    "message": "Date of Birth (verbal, e.g. \"born on January 5, 1990\")"
+  },
+  "ruleBankAccount": {
+    "message": "Bank Account Number (8–18 digits)"
+  },
+  "ruleDriversLicense": {
+    "message": "Driver's License / Permit ID"
+  },
+  "ruleApiKeyAssign": {
+    "message": "API Key / Password Assignment"
+  },
+  "commandOpenComposer": {
+    "message": "Open the Sether Composer"
+  },
+  "composerTitle": {
+    "message": "Sether Composer"
+  },
+  "composerTagline": {
+    "message": "Write here first. Nothing leaves your browser."
+  },
+  "composerOpen": {
+    "message": "Open Composer"
+  },
+  "composerOpenSelection": {
+    "message": "Open in Sether Composer"
+  },
+  "composerPlaceholder": {
+    "message": "Write or paste your prompt. I'll flag personal data and secrets as you type."
+  },
+  "composerProtected": {
+    "message": "$COUNT$ protected",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "composerClear": {
+    "message": "Clear"
+  },
+  "composerCopy": {
+    "message": "Copy safe prompt"
+  },
+  "composerInsert": {
+    "message": "Add to chat box"
+  },
+  "composerCopied": {
+    "message": "Copied. Paste it into your AI chat."
+  },
+  "composerInserted": {
+    "message": "Added to the chat box on this page."
+  },
+  "composerStillSensitive": {
+    "message": "Your prompt still has $COUNT$ sensitive item(s). Click again to use it anyway.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "composerSiteOff": {
+    "message": "Sether Shield is off on this site. Copy the prompt instead, or add the site from the toolbar icon."
+  },
+  "composerNoEditor": {
+    "message": "Click into the page's chat box once, then try again."
+  },
+  "composerNoPage": {
+    "message": "Can't reach a chat box on this tab. Copy the prompt instead."
+  },
+  "composerReplyTitle": {
+    "message": "Restore a reply"
+  },
+  "composerReplyHint": {
+    "message": "Paste the AI's reply. Your decoys and masks turn back into the real values, on this page only."
+  },
+  "composerReplyPlaceholder": {
+    "message": "Paste the reply here"
+  },
+  "composerReplyRestored": {
+    "message": "$COUNT$ value(s) restored",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
   }
 }

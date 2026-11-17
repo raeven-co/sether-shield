@@ -63,7 +63,7 @@
     "message": "تجاهل"
   },
   "headsUp": {
-    "message": "تنبيه — مطالبتك لا تزال تحتوي على $COUNT$ عنصر(عناصر) حساسة.",
+    "message": "لا تزال مطالبتك تحتوي على $COUNT$ عنصر حساس. أرسل مرة أخرى لإرسالها على أي حال.",
     "placeholders": {
       "COUNT": {
         "content": "$1"
@@ -138,5 +138,509 @@
   },
   "ctxDecoy": {
     "message": "استبدال بقيمة تمويهية"
+  },
+  "itemsToScrubOne": {
+    "message": "عنصر واحد للتنظيف"
+  },
+  "itemsToScrub": {
+    "message": "$COUNT$ عناصر للتنظيف",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgePasted": {
+    "message": "ملصوق"
+  },
+  "badgeDecoy": {
+    "message": "تمويه"
+  },
+  "responseGuardTitle": {
+    "message": "حماية ردود الذكاء الاصطناعي"
+  },
+  "echoedFromInput": {
+    "message": "مكرر من إدخالك ($COUNT$):",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "detectedInReply": {
+    "message": "تم اكتشافه في الرد ($COUNT$):",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "maskInReply": {
+    "message": "إخفاء في الرد"
+  },
+  "maskedInReply": {
+    "message": "تم الإخفاء في الرد"
+  },
+  "nothingToMask": {
+    "message": "غير موجود في الرد"
+  },
+  "showRealValues": {
+    "message": "إظهار القيم الحقيقية في هذا الرد"
+  },
+  "restoredInReply": {
+    "message": "تمت استعادة $COUNT$ قيمة في الرد",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "nothingToRestore": {
+    "message": "لا شيء لاستعادته هنا"
+  },
+  "selectionScrubbed": {
+    "message": "تم الاستبدال بـ $VALUE$",
+    "placeholders": {
+      "VALUE": {
+        "content": "$1"
+      }
+    }
+  },
+  "selectionNotEditable": {
+    "message": "حدّد نصًا داخل مربع المطالبة أولًا"
+  },
+  "popupTagline": {
+    "message": "حماية بيانات محلية 100%"
+  },
+  "tabHome": {
+    "message": "الرئيسية"
+  },
+  "tabRules": {
+    "message": "القواعد"
+  },
+  "tabSites": {
+    "message": "المواقع"
+  },
+  "siteProtected": {
+    "message": "محمي"
+  },
+  "siteNotProtected": {
+    "message": "غير محمي"
+  },
+  "siteReloadNeeded": {
+    "message": "أعد تحميل الصفحة للتفعيل"
+  },
+  "siteUnavailable": {
+    "message": "غير متاح في هذه الصفحة"
+  },
+  "addSite": {
+    "message": "+ إضافة"
+  },
+  "rulesTitle": {
+    "message": "قواعد التنظيف"
+  },
+  "resetDefaults": {
+    "message": "استعادة الافتراضي"
+  },
+  "addRule": {
+    "message": "+ إضافة قاعدة"
+  },
+  "rulesHint": {
+    "message": "تكتشف القواعد المعلومات الحساسة وتخفيها تلقائيًا عند الكتابة أو اللصق. فعّل القواعد أو عطّلها حسب الحاجة."
+  },
+  "noRules": {
+    "message": "لا توجد قواعد بعد."
+  },
+  "badgeBuiltIn": {
+    "message": "مدمج"
+  },
+  "ruleActive": {
+    "message": "نشطة · تستبدل بـ $VALUE$",
+    "placeholders": {
+      "VALUE": {
+        "content": "$1"
+      }
+    }
+  },
+  "editRule": {
+    "message": "تعديل القاعدة"
+  },
+  "confirmResetRules": {
+    "message": "هل تريد بالتأكيد إعادة جميع القواعد المدمجة إلى إعداداتها الافتراضية؟"
+  },
+  "watchlistTitle": {
+    "message": "قائمة المراقبة"
+  },
+  "sampleFile": {
+    "message": "ملف نموذجي"
+  },
+  "importFile": {
+    "message": "استيراد ملف"
+  },
+  "watchlistHint": {
+    "message": "نزّل الملف النموذجي واملأه بأسمائك وعناوين بريدك ومعرّفاتك وطريقة التعامل مع كل منها (تنقيح أو إخفاء أو تمويه)، ثم استورده. يستبدل الاستيراد القائمة الحالية. تُحفظ العناصر على هذا الجهاز فقط ولا تغادر متصفحك أبدًا."
+  },
+  "noWatchlist": {
+    "message": "لم يتم استيراد قائمة مراقبة بعد."
+  },
+  "termRedact": {
+    "message": "تنقيح"
+  },
+  "termMask": {
+    "message": "إخفاء"
+  },
+  "termDecoy": {
+    "message": "تمويه"
+  },
+  "termAutoReplacement": {
+    "message": "تُنشأ تلقائيًا"
+  },
+  "removeFromWatchlist": {
+    "message": "إزالة من القائمة"
+  },
+  "termsSampleDownloaded": {
+    "message": "تم تنزيل الملف النموذجي. املأه ثم استخدم استيراد ملف."
+  },
+  "termsFileTooLarge": {
+    "message": "الملف كبير جدًا (الحد الأقصى 512 كيلوبايت)."
+  },
+  "termsNoneFound": {
+    "message": "لم يتم العثور على عناصر في الملف."
+  },
+  "termsImported": {
+    "message": "تم استيراد $COUNT$ عنصر. نشطة الآن على مواقعك المحمية.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsLinesSkipped": {
+    "message": "تم تخطي $COUNT$ سطر.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsReadFailed": {
+    "message": "تعذّرت قراءة هذا الملف."
+  },
+  "sitesTitle": {
+    "message": "المواقع المحمية"
+  },
+  "resetSites": {
+    "message": "إعادة تعيين"
+  },
+  "sitesHint": {
+    "message": "يعمل الدرع على هذه المواقع فقط. أضف أي صفحة تريد حمايتها."
+  },
+  "addCurrentPage": {
+    "message": "إضافة الصفحة الحالية"
+  },
+  "noSites": {
+    "message": "لم تتم إضافة مواقع بعد."
+  },
+  "removeSite": {
+    "message": "إزالة الموقع"
+  },
+  "siteAdded": {
+    "message": "تمت إضافة $HOST$",
+    "placeholders": {
+      "HOST": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteAlreadyListed": {
+    "message": "موجود في قائمتك بالفعل"
+  },
+  "siteNoUrl": {
+    "message": "تعذّر الحصول على عنوان الصفحة الحالية."
+  },
+  "siteInternalPage": {
+    "message": "لا يمكن إضافة هذه الصفحة (صفحة داخلية في المتصفح)."
+  },
+  "siteTabReadFailed": {
+    "message": "تعذّرت قراءة علامة التبويب الحالية."
+  },
+  "confirmResetSites": {
+    "message": "هل تريد إعادة المواقع المحمية إلى منصات الذكاء الاصطناعي الافتراضية؟"
+  },
+  "timeJustNow": {
+    "message": "الآن"
+  },
+  "timeMinutesAgo": {
+    "message": "منذ $COUNT$ دقيقة",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeHoursAgo": {
+    "message": "منذ $COUNT$ ساعة",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeDaysAgo": {
+    "message": "منذ $COUNT$ يوم",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "addRuleTitle": {
+    "message": "إضافة قاعدة"
+  },
+  "editRuleTitle": {
+    "message": "تعديل القاعدة"
+  },
+  "saveRule": {
+    "message": "حفظ القاعدة"
+  },
+  "saveChanges": {
+    "message": "حفظ التغييرات"
+  },
+  "back": {
+    "message": "رجوع"
+  },
+  "ruleNameLabel": {
+    "message": "اسم القاعدة"
+  },
+  "ruleNamePlaceholder": {
+    "message": "مثال: معرّف شركتي"
+  },
+  "ruleTypeLabel": {
+    "message": "ما الذي يجب أن تكتشفه هذه القاعدة؟"
+  },
+  "presetCustom": {
+    "message": "نمط مخصص"
+  },
+  "presetKeyword": {
+    "message": "كلمة أو نص محدد"
+  },
+  "presetPhone": {
+    "message": "أرقام الهواتف"
+  },
+  "presetId": {
+    "message": "أرقام الهوية"
+  },
+  "presetAccount": {
+    "message": "أرقام الحسابات"
+  },
+  "presetAddress": {
+    "message": "العناوين"
+  },
+  "suggestionsLabel": {
+    "message": "اختر اقتراحًا للتعبئة التلقائية"
+  },
+  "keywordLabel": {
+    "message": "النص المطلوب البحث عنه"
+  },
+  "keywordPlaceholder": {
+    "message": "مثال: Project Alpha، ACME Corp"
+  },
+  "keywordHint": {
+    "message": "سيتم تمييز أي رسالة تحتوي على هذا النص. لا يميّز حالة الأحرف."
+  },
+  "patternLabel": {
+    "message": "تعبير نمطي (متقدم)"
+  },
+  "patternInvalid": {
+    "message": "تعبير نمطي غير صالح"
+  },
+  "patternTooComplex": {
+    "message": "التعبير معقد جدًا (خطر ReDoS محتمل)"
+  },
+  "patternHint": {
+    "message": "استخدم تعبيرًا نمطيًا لمطابقة دقيقة."
+  },
+  "replacementLabel": {
+    "message": "استبدال النص المكتشف بـ"
+  },
+  "replacementPlaceholder": {
+    "message": "مثال: [REDACTED]"
+  },
+  "replacementHint": {
+    "message": "كيف يظهر النص الحساس في المعاينات، مثل [REDACTED] أو [MY-ID]."
+  },
+  "catEmail": {
+    "message": "البريد الإلكتروني"
+  },
+  "catPhone": {
+    "message": "الهاتف"
+  },
+  "catCardNumber": {
+    "message": "رقم البطاقة"
+  },
+  "catSsn": {
+    "message": "رقم SSN الأمريكي"
+  },
+  "catIpAddress": {
+    "message": "عنوان IP"
+  },
+  "catIban": {
+    "message": "رقم IBAN"
+  },
+  "catName": {
+    "message": "الاسم"
+  },
+  "catDob": {
+    "message": "تاريخ الميلاد"
+  },
+  "catPassport": {
+    "message": "جواز السفر"
+  },
+  "catAddress": {
+    "message": "العنوان"
+  },
+  "catToken": {
+    "message": "رمز مميز"
+  },
+  "catSecret": {
+    "message": "قيمة سرية"
+  },
+  "catNationalId": {
+    "message": "رقم الهوية الوطنية"
+  },
+  "catDbUri": {
+    "message": "عنوان URI لقاعدة البيانات"
+  },
+  "catCredential": {
+    "message": "بيانات الاعتماد"
+  },
+  "catPrivateKey": {
+    "message": "مفتاح خاص"
+  },
+  "catApiKey": {
+    "message": "مفتاح API"
+  },
+  "catPassword": {
+    "message": "كلمة المرور"
+  },
+  "catAwsKey": {
+    "message": "مفتاح AWS"
+  },
+  "catGithubToken": {
+    "message": "رمز GitHub"
+  },
+  "catSlackToken": {
+    "message": "رمز Slack"
+  },
+  "catStripeKey": {
+    "message": "مفتاح Stripe"
+  },
+  "catCustom": {
+    "message": "مخصص"
+  },
+  "catCustomRule": {
+    "message": "قاعدة مخصصة"
+  },
+  "catWatchlist": {
+    "message": "قائمة المراقبة"
+  },
+  "catRedacted": {
+    "message": "منقّح"
+  },
+  "catSelection": {
+    "message": "التحديد"
+  },
+  "ruleNationalId": {
+    "message": "رقم الهوية الوطنية"
+  },
+  "ruleTaxId": {
+    "message": "معرّف صاحب العمل / الرقم الضريبي"
+  },
+  "ruleDobVerbal": {
+    "message": "تاريخ الميلاد مكتوبًا بالإنجليزية (مثل \"born on January 5, 1990\")"
+  },
+  "ruleBankAccount": {
+    "message": "رقم الحساب المصرفي (من 8 إلى 18 رقمًا)"
+  },
+  "ruleDriversLicense": {
+    "message": "رخصة القيادة / رقم التصريح"
+  },
+  "ruleApiKeyAssign": {
+    "message": "تعيين مفتاح API / كلمة المرور"
+  },
+  "commandOpenComposer": {
+    "message": "فتح Sether Composer"
+  },
+  "composerTitle": {
+    "message": "Sether Composer"
+  },
+  "composerTagline": {
+    "message": "اكتب هنا أولًا. لا شيء يغادر متصفحك."
+  },
+  "composerOpen": {
+    "message": "فتح Composer"
+  },
+  "composerOpenSelection": {
+    "message": "فتح في Sether Composer"
+  },
+  "composerPlaceholder": {
+    "message": "اكتب مطالبتك أو الصقها. سأنبهك إلى البيانات الشخصية والأسرار أثناء الكتابة."
+  },
+  "composerProtected": {
+    "message": "$COUNT$ محمي",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "composerClear": {
+    "message": "مسح"
+  },
+  "composerCopy": {
+    "message": "نسخ المطالبة الآمنة"
+  },
+  "composerInsert": {
+    "message": "إضافة إلى الدردشة"
+  },
+  "composerCopied": {
+    "message": "تم النسخ. الصقها في دردشة الذكاء الاصطناعي."
+  },
+  "composerInserted": {
+    "message": "تمت الإضافة إلى مربع الدردشة في هذه الصفحة."
+  },
+  "composerStillSensitive": {
+    "message": "لا تزال مطالبتك تحتوي على $COUNT$ عنصر حساس. انقر مرة أخرى لاستخدامها على أي حال.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "composerSiteOff": {
+    "message": "Sether Shield متوقف على هذا الموقع. انسخ المطالبة بدلًا من ذلك، أو أضف الموقع من أيقونة شريط الأدوات."
+  },
+  "composerNoEditor": {
+    "message": "انقر مرة واحدة داخل مربع الدردشة في الصفحة، ثم حاول مرة أخرى."
+  },
+  "composerNoPage": {
+    "message": "تعذر الوصول إلى مربع دردشة في هذا التبويب. انسخ المطالبة بدلًا من ذلك."
+  },
+  "composerReplyTitle": {
+    "message": "استعادة رد"
+  },
+  "composerReplyHint": {
+    "message": "الصق رد الذكاء الاصطناعي. تعود بياناتك التمويهية والمخفية إلى القيم الحقيقية، في هذه الصفحة فقط."
+  },
+  "composerReplyPlaceholder": {
+    "message": "الصق الرد هنا"
+  },
+  "composerReplyRestored": {
+    "message": "تمت استعادة $COUNT$ قيمة",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
   }
 }

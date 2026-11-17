@@ -3,7 +3,7 @@
 > Catches personal data in your prompt **before** it reaches ChatGPT, Claude, or
 > Gemini. 100% local, nothing leaves your browser.
 
-The consumer/zero-code front door to [Sether](https://setherai.vercel.app). The
+The consumer/zero-code front door to [Sether](https://sether.raevenmarket.com.ng). The
 npm library and the hosted gateway protect *your app's* traffic; Sether Shield
 protects *you* when you paste into a public AI tool. It's the growth funnel: a
 viral, useful, honest demo of the core idea that drives B2B inbound.
@@ -18,7 +18,7 @@ This is the **Grammarly pattern**, not a network proxy:
   addresses, dates of birth, passwords, and API keys — OpenAI / AWS / GitHub /
   Slack / Stripe / prose-labelled) as you type.
 - A floating shield shows a live count; one click **scrubs** the PII — either
-  into masks (`e***@g***.com`) or, in **Decoy mode** (0.4.0), into realistic
+  into masks (`e•••@g•••.com`) or, in **Decoy mode** (0.4.0), into realistic
   fakes: names become John Doe-style names, phones become officially-fictional
   numbers, emails move to example.com. The 🎭 button on each detection offers
   suggestion chips so you pick the decoy you like; the same value always gets
@@ -37,7 +37,28 @@ This is the **Grammarly pattern**, not a network proxy:
   names/emails/IDs with a per-term action (redact / mask / decoy + optional
   fixed replacement), import it — every future prompt is checked for those
   terms automatically.
-- A non-blocking nudge appears if you hit send with PII still present.
+- If you hit send (Enter or the send button) with PII still present, that
+  first send is held and a heads-up shows; send again and it goes through.
+  It never holds the same prompt twice.
+
+### The Sether Composer (0.6.0)
+
+Everything above runs on the chat site's own prompt box and reply markup,
+and a site redesign can break it overnight (ChatGPT's, October 2026). The
+composer is a prompt box Sether owns, in Chrome's side panel:
+
+- Write or paste the prompt there. Same detector, rules, watchlist and
+  Mask/Decoy mode; flagged values are highlighted in place.
+- Scrub, then **Copy safe prompt** or **Add to chat box** (appends to the
+  tab beside the panel, allowlisted sites only). That one write is the only
+  time it touches the site.
+- **Restore a reply**: paste the AI's answer, get the real values back.
+- Same session vault as the page, so a decoy made in the composer restores
+  in a reply on the page, and the other way round.
+
+Open it from the popup, the shield panel's footer, right-click → Sether
+Shield → **Open in Sether Composer**, or a shortcut set at
+`chrome://extensions/shortcuts`.
 
 **What it deliberately does NOT do:**
 
@@ -45,8 +66,9 @@ This is the **Grammarly pattern**, not a network proxy:
   bodies, and anything that monkey-patches the page's `fetch` silently breaks or
   leaks when the site changes. We operate on the input box instead — robust and honest.
 - It makes **zero network calls** and ships **no telemetry**. Permissions are
-  `storage` (settings + local stats + your imported watchlist), `activeTab`,
-  and `contextMenus` (the right-click entries). All detection is in-page.
+  `storage` (settings + local stats + your imported watchlist),
+  `contextMenus` (the right-click entries), `sidePanel` (the composer), plus host access that your site
+  allowlist gates at runtime. All detection is in-page.
 - Reply-side restore is **display-only and session-scoped**. "Show real values
   in this reply" edits what YOU see; nothing restored is ever sent anywhere.
   Durable, server-side token restore across devices remains the
@@ -71,6 +93,9 @@ email — the shield turns orange.
 | `src/detector.ts` | Detection via the real `@raeven-co/sether/browser` packs (single source of truth) + conversational name/address heuristics; `scrub` / `restore` |
 | `src/content.ts` | Watches the input, shadow-DOM shield UI, scrub + undo + warn |
 | `src/popup.{html,ts}` | On/off toggle + session stats |
+| `composer.html`, `src/composer.ts` | The Sether Composer (side panel page) |
+| `src/composer-core.ts` | Pure composer helpers: highlight segments, swaps, append |
+| `src/open-composer.ts` | Opens the composer: side panel, else a tab |
 | `build.mjs` | esbuild bundler |
 
 ## Roadmap

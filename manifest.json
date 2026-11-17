@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "content_security_policy": {
@@ -9,8 +9,8 @@
   },
   "permissions": [
     "storage",
-    "activeTab",
-    "contextMenus"
+    "contextMenus",
+    "sidePanel"
   ],
   "host_permissions": [
     "https://*/*",
@@ -30,6 +30,9 @@
       "128": "icons/icon128.png"
     }
   },
+  "side_panel": {
+    "default_path": "composer.html"
+  },
   "background": {
     "service_worker": "dist/background.js"
   },
@@ -40,6 +43,9 @@
         "mac": "Alt+Shift+S"
       },
       "description": "__MSG_commandTriggerScan__"
+    },
+    "open-composer": {
+      "description": "__MSG_commandOpenComposer__"
     }
   },
   "content_scripts": [

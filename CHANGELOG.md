@@ -1,5 +1,181 @@
 # Changelog
 
+## 0.6.0 - 2026-11-06
+
+The Sether Composer: a prompt box Sether owns, in Chrome's side panel. Still
+100% local. One new permission, `sidePanel`, which Chrome shows no warning
+for, so existing installs update without being disabled.
+
+Why: everything Shield does on a chat site depends on that site's markup.
+When ChatGPT replaced its composer and reply markup in October, Mask and
+reply Restore broke overnight (fixed in 0.5.3). In the composer, detection,
+scrubbing and reply restore run on Sether's own page, so a site redesign
+cannot break them.
+
+### Added
+
+- **Sether Composer.** Write or paste a prompt; personal data and secrets are
+  highlighted as you type, with the same detector, custom rules, watchlist
+  and Mask/Decoy mode as the in-page shield. Scrub everything or one item at
+  a time, restore originals, then **Copy safe prompt** or **Add to chat box**
+  (appends to the chat box of the tab beside the panel, never overwrites,
+  and only on sites in your allowlist). Copy or Add with sensitive items
+  still present is held once, like the send heads-up on the page.
+- **Restore a reply** in the composer: paste the AI's reply and your decoys
+  and masks turn back into the real values, on that page only. It works
+  however the chat site renders replies.
+- Open it from the popup, the shield panel's footer, right-click on selected
+  text (**Open in Sether Composer**, which brings the selection along), or a
+  shortcut you can set at `chrome://extensions/shortcuts`. Without side panels
+  (Chrome before 116) it opens in a tab.
+- The draft survives closing the panel. Like the vault, it lives in memory
+  only (`chrome.storage.session`) and is gone when the browser closes.
+
+### Fixed
+
+- **Masking a database URL hides the whole password again.** When 0.5.3
+  switched masks to bullets, the pattern that finds the password inside a
+  database URL stopped matching, so the mask fell back to keeping the first
+  12 characters. For a short URL such as `redis://:pw@host` that kept the
+  start of the password. The mask is now `scheme://user:•••@host` as before.
+- **Decoys made in one tab no longer vanish from another.** Every tab wrote
+  its own copy of the restore vault over the shared one, so with two chat
+  tabs open, the tab that saved last dropped the other's decoys and they could
+  no longer be restored after a reload. Writers now merge, and when the vault
+  is full the oldest entries go first.
+
+### Testing
+
+New: `test/composer.test.mjs` (28 checks: highlight segments, swaps, append,
+the mask and decoy journey, vault merge) and `test/composer.e2e.mjs` (43
+real-Chrome checks covering the composer page, Add to chat box on and off the
+allowlist, composer decoys not re-flagged on the page, and the footer
+button). One section puts a hostile page beside both paths: in-page, the
+site's scripts capture the raw value before Shield can scrub it; through the
+composer they never see it, only the scrubbed prompt once it is added. The
+lifecycle suite still passes 78 of 78.
+
+## 0.5.3 - 2026-10-19
+
+Fixes for ChatGPT, which changed its composer and its reply markup.
+Still 100% local, no new permissions.
+
+### Fixed
+
+- **Masks survive ChatGPT's composer.** Masks were built from asterisks
+  (`G***`, `080****35`), and ChatGPT's composer now turns `**...**` into bold
+  and drops the asterisks. The mask came out as `G*`, the rest of the prompt
+  turned bold, and "Restore originals" could no longer find what it had
+  replaced. Masks now use bullets (`G•••`, `e•••@g•••.com`, `080••••35`),
+  which no chat composer treats as formatting.
+- **Restoring decoys in ChatGPT replies works again.** ChatGPT dropped the
+  markers Shield used to find replies, so "Your decoys appeared in this
+  reply" and "Show real values" never appeared. Shield now also recognises
+  ChatGPT's new reply markup, and keeps the old markers for accounts that
+  have not switched yet.
+- **A decoy phone at the end of a list item is no longer reported as a leak.**
+  Reply text was read with the list items run together, so the next item's
+  number stuck to the phone ("0803 555 7962.2"). That no longer matched the
+  decoy, and it showed under "Detected in reply". Replies are now read with a
+  line break between paragraphs and list items, which also gives "Copy reply
+  with real values" proper line breaks.
+
+### Testing
+
+The real-Chrome e2e suite grows from 73 to 78 checks: a reply in ChatGPT's
+new markup, with the decoy split across several text nodes, opens the guard
+and restores in place, and a numbered-list reply ending in a decoy phone is
+not flagged as detected. Those checks fail on 0.5.2. A unit check fails if
+any mask adds a markdown formatting character.
+
+## 0.5.2 - 2026-10-17
+
+Usability fixes from the same audit. One permission fewer, no new ones. Still
+100% local.
+
+### Changed
+
+- **The send heads-up now arrives before the prompt is sent.** It used to
+  appear after the site had already sent it. Now the first time you press
+  Enter or click the send button with sensitive items still in your prompt,
+  that send is held and the heads-up shows. Send again and it goes through.
+  The same prompt is never held twice, Shift+Enter and typing with an input
+  method (Chinese, Japanese, Korean) are never held, and items you dismissed
+  in the panel do not count.
+- **The popup tells you whether this site is protected.** The Home tab now
+  shows the current site's state: protected, not protected (with a button to
+  add it), paused, or open since before the extension was installed or
+  updated, in which case the page needs a reload.
+- **Grok is protected at grok.com.** grok.x.ai now redirects to the x.ai
+  website and Grok chat lives at grok.com, which is now a built-in site. If
+  your list has grok.x.ai, grok.com is added next to it once. If you remove it
+  afterwards, it stays removed.
+- **The activeTab permission is gone.** The host access the extension already
+  has covers everything it was used for.
+
+### Fixed
+
+- **"Mask in reply" now masks.** In the AI Response Guard, the button next to
+  a value the reply echoed from your input only closed the row. It now
+  replaces the value with its mask in the reply on your screen (display only,
+  like "Show real values in this reply": the site's copy is unchanged).
+- **Changing the language now translates everything.** The tabs, the Rules,
+  Watchlist and Sites copy, the rule editor, badges, history times, the
+  panel's "N items to scrub", and the AI Response Guard's title and section
+  labels stayed in English.
+
+### Testing
+
+The real-Chrome e2e suite grows from 36 to 67 checks: the allowlist
+migration, each per-site status in the popup, French in the popup and the
+panel, masking a value split across markup in a reply, and a stand-in chat
+page whose own Enter and send-button handlers record what was sent. 24 of the
+new checks fail on 0.5.1; the other 7 guard behaviour that must not change,
+such as a prompt with nothing sensitive sending on the first Enter.
+
+## 0.5.1 - 2026-10-17
+
+Bug fixes from a full audit in real Chrome. No new permissions and no new
+features. Still 100% local, and that now includes the popup.
+
+### Fixed
+
+- **Decoy mode could insert masks.** A value you had masked or redacted once
+  in a session (from the panel or the right-click menu) came back as that same
+  mask when you later chose decoy mode for it. Decoys and masks are now
+  tracked separately, so decoy mode always inserts a decoy.
+- **The popup no longer contacts Google.** It loaded the Inter font from
+  Google Fonts every time it opened, which contradicted "nothing leaves your
+  browser". It now uses your system font and makes zero network requests.
+  Packaging now refuses a popup that loads any remote stylesheet or script.
+- **The AI Response Guard no longer takes over the panel.** After a reply
+  containing your decoys or other personal data, the guard reopened on every
+  change to the page, including while you typed your next prompt, and
+  replaced the scrub view. It now opens once per reply, and again only if
+  what it found in that reply changes.
+- **"Show real values in this reply" no longer raises a false alarm.** On
+  ChatGPT-style replies, where the guard's selectors match nested elements,
+  the values you had just restored were flagged as leaked personal data.
+- **Restore no longer adds blank lines.** In rich-text prompt boxes such as
+  Claude's and Gemini's, every restore appended an empty line to the end of
+  the prompt.
+- **Right-click no longer swallows the space after a word.** When the
+  selection included leading or trailing whitespace (a double-click on
+  Windows selects the trailing space), the replacement removed it
+  ("call G***tomorrow").
+- **Scrub all and Restore act on your prompt box, not another field.**
+  Clicking a panel button moves focus into the shield, which then picked the
+  first visible text field on the page. That could be a search box or a
+  hidden helper textarea instead of the prompt you were editing. The shield
+  now remembers the last field you worked in and ignores hidden fields.
+
+### Testing
+
+The real-Chrome e2e suite grows from 21 to 36 checks: a paragraph-structured
+composer next to a second visible text field, a ChatGPT-shaped nested reply,
+and the popup's network activity. Each new check fails on 0.5.0 and passes on
+0.5.1.
+
 ## 0.5.0 — 2026-08-14
 
 Right-click protection, the watchlist file, and the restore overhaul from the

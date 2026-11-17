@@ -12,13 +12,13 @@
 // │ settings         │ { enabled: boolean, autoRedact?: boolean,           │
 // │                  │   language?: string }                               │
 // │ stats            │ { promptsScrubbed: number, piiCaught: number }      │
-// │ siteSettings     │ { allowedSites: string[] }                          │
+// │ siteSettings     │ { allowedSites: string[], defaultsRev?: number }    │
 // │ redactionHistory │ RedactionRecord[] (max 500, FIFO eviction)          │
 // │ customRules      │ CustomRule[] (user-defined regex rules, incl.       │
 // │                  │ pre-seeded built-ins)                               │
 // └──────────────────┴─────────────────────────────────────────────────────┘
 //
-// CRITICAL: redactionHistory stores ONLY masked values (e.g. "j***@***.com"),
+// CRITICAL: redactionHistory stores ONLY masked values (e.g. "j•••@g•••.com"),
 // NEVER the original sensitive data.
 
 import type {
@@ -88,21 +88,40 @@ const DEFAULT_ALLOWED_SITES = [
   'https://huggingface.co',
   'https://chat.mistral.ai',
   'https://grok.x.ai',
+  'https://grok.com',
 ];
 
 export const DEFAULT_ALLOWED_SITES_LIST = DEFAULT_ALLOWED_SITES;
+
+/** Bumped whenever a stored allowlist needs a one-time fix-up (see below). */
+const SITE_DEFAULTS_REV = 1;
+
+/** One-time fix-ups to a stored allowlist. Each runs once, guarded by
+ *  defaultsRev, so a site the user removes afterwards stays removed.
+ *  Rev 1: grok.x.ai now redirects to x.ai marketing and Grok chat lives at
+ *  grok.com, so anyone protecting the old origin gets the new one too. */
+function migrateSiteSettings(stored: SiteSettings): SiteSettings {
+  const sites = [...stored.allowedSites];
+  const grokOld = sites.indexOf('https://grok.x.ai');
+  if (grokOld >= 0 && !sites.includes('https://grok.com')) sites.splice(grokOld + 1, 0, 'https://grok.com');
+  return { ...stored, allowedSites: sites, defaultsRev: SITE_DEFAULTS_REV };
+}
 
 export async function getSiteSettings(): Promise<SiteSettings> {
   return new Promise((resolve) => {
     chrome.storage.local.get('siteSettings', (v) => {
       const stored = v?.siteSettings as SiteSettings | undefined;
-      // If allowedSites exists, use it directly
       if (stored?.allowedSites) {
-        resolve(stored);
+        if ((stored.defaultsRev ?? 0) >= SITE_DEFAULTS_REV) {
+          resolve(stored);
+          return;
+        }
+        const migrated = migrateSiteSettings(stored);
+        chrome.storage.local.set({ siteSettings: migrated }, () => resolve(migrated));
         return;
       }
       // First run or legacy — seed defaults
-      const defaults: SiteSettings = { allowedSites: [...DEFAULT_ALLOWED_SITES] };
+      const defaults: SiteSettings = { allowedSites: [...DEFAULT_ALLOWED_SITES], defaultsRev: SITE_DEFAULTS_REV };
       chrome.storage.local.set({ siteSettings: defaults }, () => resolve(defaults));
     });
   });
@@ -136,7 +155,7 @@ export async function removeAllowedSite(origin: string): Promise<void> {
 }
 
 export async function resetAllowedSites(): Promise<void> {
-  await setSiteSettings({ allowedSites: [...DEFAULT_ALLOWED_SITES] });
+  await setSiteSettings({ allowedSites: [...DEFAULT_ALLOWED_SITES], defaultsRev: SITE_DEFAULTS_REV });
 }
 
 // ── Redaction history ─────────────────────────────────────────────────────────
@@ -150,7 +169,7 @@ export async function getRedactionHistory(): Promise<RedactionRecord[]> {
 }
 
 /** Store a redaction record. NEVER pass the original sensitive value.
- *  Only store the masked/redacted version (e.g. "j***@***.com"). */
+ *  Only store the masked/redacted version (e.g. "j•••@g•••.com"). */
 export async function addRedactionRecord(
   record: Omit<RedactionRecord, 'id'>,
 ): Promise<void> {
@@ -237,6 +256,24 @@ const BUILTIN_RULES: CustomRule[] = [
     builtIn: true,
   },
 ];
+
+/** Locale keys for the shipped built-in rule names, by rule id. */
+const BUILTIN_NAME_KEYS: Record<string, string> = {
+  'builtin-national-id': 'ruleNationalId',
+  'builtin-tax-id': 'ruleTaxId',
+  'builtin-dob-verbal': 'ruleDobVerbal',
+  'builtin-bank-account': 'ruleBankAccount',
+  'builtin-drivers-license': 'ruleDriversLicense',
+  'builtin-api-key-assign': 'ruleApiKeyAssign',
+};
+
+/** Locale key for a shipped built-in rule name, else undefined. Rule names are
+ *  stored in English, so an unchanged built-in name follows the UI language
+ *  while a name the user typed is shown as typed. */
+export function builtinNameKey(name: string): string | undefined {
+  const shipped = BUILTIN_RULES.find((r) => r.name === name);
+  return shipped ? BUILTIN_NAME_KEYS[shipped.id] : undefined;
+}
 
 export async function getCustomRules(): Promise<CustomRule[]> {
   return new Promise((resolve) => {
@@ -366,15 +403,22 @@ export async function clearCustomTerms(): Promise<void> {
 // area is invisible here and these helpers quietly no-op (memory-only mode).
 
 interface VaultRecord {
-  /** replacement → { original, type } for everything swapped in this session. */
-  entries: Record<string, { o: string; t: string }>;
+  /** replacement → { original, type, decoy? } for everything swapped in this
+   *  session. `d` marks decoys (as opposed to masks / placeholders). */
+  entries: Record<string, { o: string; t: string; d?: 1 }>;
 }
 
-const VAULT_KEY = 'sessionVault';
+export interface SessionVaultEntry {
+  original: string;
+  type: string;
+  decoy: boolean;
+}
+
+export const VAULT_KEY = 'sessionVault';
 const VAULT_MAX_ENTRIES = 2000;
 
-export async function loadSessionVault(): Promise<Map<string, { original: string; type: string }>> {
-  const out = new Map<string, { original: string; type: string }>();
+export async function loadSessionVault(): Promise<Map<string, SessionVaultEntry>> {
+  const out = new Map<string, SessionVaultEntry>();
   try {
     const area = chrome.storage?.session;
     if (!area) return out;
@@ -382,7 +426,9 @@ export async function loadSessionVault(): Promise<Map<string, { original: string
     const rec = v?.[VAULT_KEY] as VaultRecord | undefined;
     if (rec?.entries) {
       for (const [replacement, e] of Object.entries(rec.entries)) {
-        if (typeof e?.o === 'string') out.set(replacement, { original: e.o, type: e.t ?? 'DEFAULT' });
+        if (typeof e?.o === 'string') {
+          out.set(replacement, { original: e.o, type: e.t ?? 'DEFAULT', decoy: e.d === 1 });
+        }
       }
     }
   } catch {
@@ -391,22 +437,76 @@ export async function loadSessionVault(): Promise<Map<string, { original: string
   return out;
 }
 
-export async function saveSessionVault(
-  entries: ReadonlyMap<string, { original: string; type: string }>,
-): Promise<void> {
+/** Merge `entries` into the stored vault. Every tab and the composer write
+ *  here, each holding only the entries it has seen, so overwriting the record
+ *  would drop the others' decoys and strand their restores. Stored entries
+ *  win on a collision (first writer wins, as in-page). Past the cap the
+ *  oldest go first, so a fresh decoy is never the one that cannot restore. */
+export async function saveSessionVault(entries: ReadonlyMap<string, SessionVaultEntry>): Promise<void> {
   try {
     const area = chrome.storage?.session;
     if (!area) return;
-    const rec: VaultRecord = { entries: {} };
-    let n = 0;
+    const v = await area.get(VAULT_KEY);
+    const stored = (v?.[VAULT_KEY] as VaultRecord | undefined)?.entries ?? {};
+    const merged: VaultRecord['entries'] = { ...stored };
     for (const [replacement, e] of entries) {
-      if (n >= VAULT_MAX_ENTRIES) break;
-      rec.entries[replacement] = { o: e.original, t: e.type };
-      n++;
+      if (replacement in merged) continue;
+      merged[replacement] = e.decoy ? { o: e.original, t: e.type, d: 1 } : { o: e.original, t: e.type };
     }
-    await area.set({ [VAULT_KEY]: rec });
+    const keys = Object.keys(merged);
+    for (const old of keys.slice(0, Math.max(0, keys.length - VAULT_MAX_ENTRIES))) delete merged[old];
+    await area.set({ [VAULT_KEY]: { entries: merged } satisfies VaultRecord });
   } catch {
     /* session area unavailable — memory-only mode */
+  }
+}
+
+// ── Composer draft + inbox (session area: memory-only, never disk) ───────────
+//
+// The draft holds the user's unscrubbed prompt, so it gets the vault's
+// lifetime: it survives closing the side panel, and dies with the browser.
+// The inbox carries text sent from a page (right-click → Open in composer)
+// into the composer, which takes it and clears it.
+
+const DRAFT_KEY = 'composerDraft';
+export const INBOX_KEY = 'composerInbox';
+
+export async function getComposerDraft(): Promise<string> {
+  try {
+    const v = await chrome.storage?.session?.get(DRAFT_KEY);
+    return typeof v?.[DRAFT_KEY] === 'string' ? v[DRAFT_KEY] : '';
+  } catch {
+    return '';
+  }
+}
+
+export async function setComposerDraft(text: string): Promise<void> {
+  try {
+    await chrome.storage?.session?.set({ [DRAFT_KEY]: text });
+  } catch {
+    /* session area unavailable — draft lives in the page only */
+  }
+}
+
+/** Read and clear the inbox. Empty string when nothing is waiting. */
+export async function takeComposerInbox(): Promise<string> {
+  try {
+    const area = chrome.storage?.session;
+    if (!area) return '';
+    const v = await area.get(INBOX_KEY);
+    const text = typeof v?.[INBOX_KEY] === 'string' ? v[INBOX_KEY] : '';
+    if (text) await area.remove(INBOX_KEY);
+    return text;
+  } catch {
+    return '';
+  }
+}
+
+export async function putComposerInbox(text: string): Promise<void> {
+  try {
+    await chrome.storage?.session?.set({ [INBOX_KEY]: text });
+  } catch {
+    /* session area unavailable — the composer opens empty */
   }
 }
 
@@ -450,10 +550,12 @@ export function translate(key: string, ...subs: string[]): string {
     return key;
   }
   
+  // Function replacers: a substitution can be user text (a rule's
+  // replacement label), where "$&" or "$1" must stay literal.
   for (let i = 0; i < subs.length; i++) {
     const s = subs[i] || '';
-    msgStr = msgStr.replace(`$${i + 1}`, s);
-    msgStr = msgStr.replace(`$COUNT$`, s);
+    msgStr = msgStr.replace(`$${i + 1}`, () => s);
+    msgStr = msgStr.replace(`$COUNT$`, () => s);
   }
   return msgStr;
 }

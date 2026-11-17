@@ -63,7 +63,7 @@
     "message": "Verwerfen"
   },
   "headsUp": {
-    "message": "Achtung — Ihr Prompt enthält noch $COUNT$ sensible(s) Element(e).",
+    "message": "Ihr Prompt enthält noch $COUNT$ sensible(s) Element(e). Erneut senden, um ihn trotzdem zu senden.",
     "placeholders": {
       "COUNT": {
         "content": "$1"
@@ -138,5 +138,509 @@
   },
   "ctxDecoy": {
     "message": "Durch Köder ersetzen"
+  },
+  "itemsToScrubOne": {
+    "message": "1 Element zu bereinigen"
+  },
+  "itemsToScrub": {
+    "message": "$COUNT$ Elemente zu bereinigen",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgePasted": {
+    "message": "eingefügt"
+  },
+  "badgeDecoy": {
+    "message": "Köder"
+  },
+  "responseGuardTitle": {
+    "message": "KI-Antwortschutz"
+  },
+  "echoedFromInput": {
+    "message": "Aus Ihrer Eingabe wiederholt ($COUNT$):",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "detectedInReply": {
+    "message": "In der Antwort erkannt ($COUNT$):",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "maskInReply": {
+    "message": "In der Antwort maskieren"
+  },
+  "maskedInReply": {
+    "message": "In der Antwort maskiert"
+  },
+  "nothingToMask": {
+    "message": "In der Antwort nicht gefunden"
+  },
+  "showRealValues": {
+    "message": "Echte Werte in dieser Antwort anzeigen"
+  },
+  "restoredInReply": {
+    "message": "$COUNT$ Wert(e) in der Antwort wiederhergestellt",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "nothingToRestore": {
+    "message": "Hier gibt es nichts wiederherzustellen"
+  },
+  "selectionScrubbed": {
+    "message": "Ersetzt durch $VALUE$",
+    "placeholders": {
+      "VALUE": {
+        "content": "$1"
+      }
+    }
+  },
+  "selectionNotEditable": {
+    "message": "Wählen Sie zuerst Text im Eingabefeld aus"
+  },
+  "popupTagline": {
+    "message": "100 % lokaler Datenschutz"
+  },
+  "tabHome": {
+    "message": "Start"
+  },
+  "tabRules": {
+    "message": "Regeln"
+  },
+  "tabSites": {
+    "message": "Websites"
+  },
+  "siteProtected": {
+    "message": "Geschützt"
+  },
+  "siteNotProtected": {
+    "message": "Nicht geschützt"
+  },
+  "siteReloadNeeded": {
+    "message": "Seite neu laden, um zu starten"
+  },
+  "siteUnavailable": {
+    "message": "Auf dieser Seite nicht verfügbar"
+  },
+  "addSite": {
+    "message": "+ Hinzufügen"
+  },
+  "rulesTitle": {
+    "message": "Bereinigungsregeln"
+  },
+  "resetDefaults": {
+    "message": "Standard"
+  },
+  "addRule": {
+    "message": "+ Regel"
+  },
+  "rulesHint": {
+    "message": "Regeln erkennen und verbergen sensible Daten automatisch beim Tippen oder Einfügen. Schalten Sie Regeln nach Bedarf ein oder aus."
+  },
+  "noRules": {
+    "message": "Noch keine Regeln."
+  },
+  "badgeBuiltIn": {
+    "message": "integriert"
+  },
+  "ruleActive": {
+    "message": "Aktiv · ersetzt durch $VALUE$",
+    "placeholders": {
+      "VALUE": {
+        "content": "$1"
+      }
+    }
+  },
+  "editRule": {
+    "message": "Regel bearbeiten"
+  },
+  "confirmResetRules": {
+    "message": "Möchten Sie wirklich alle integrierten Regeln auf ihre Standardeinstellungen zurücksetzen?"
+  },
+  "watchlistTitle": {
+    "message": "Beobachtungsliste"
+  },
+  "sampleFile": {
+    "message": "Beispiel"
+  },
+  "importFile": {
+    "message": "Importieren"
+  },
+  "watchlistHint": {
+    "message": "Laden Sie die Beispieldatei herunter, tragen Sie Ihre eigenen Namen, E-Mails und IDs sowie die gewünschte Behandlung ein (schwärzen, maskieren oder Köder) und importieren Sie sie. Der Import ersetzt die aktuelle Liste. Begriffe werden nur auf diesem Gerät gespeichert und verlassen nie Ihren Browser."
+  },
+  "noWatchlist": {
+    "message": "Noch keine Liste importiert."
+  },
+  "termRedact": {
+    "message": "schwärzen"
+  },
+  "termMask": {
+    "message": "maskieren"
+  },
+  "termDecoy": {
+    "message": "Köder"
+  },
+  "termAutoReplacement": {
+    "message": "automatisch erzeugt"
+  },
+  "removeFromWatchlist": {
+    "message": "Von der Liste entfernen"
+  },
+  "termsSampleDownloaded": {
+    "message": "Beispiel heruntergeladen. Ausfüllen und dann Importieren wählen."
+  },
+  "termsFileTooLarge": {
+    "message": "Datei zu groß (max. 512 KB)."
+  },
+  "termsNoneFound": {
+    "message": "Keine Begriffe in der Datei gefunden."
+  },
+  "termsImported": {
+    "message": "$COUNT$ Begriff(e) importiert. Ab sofort auf Ihren geschützten Websites aktiv.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsLinesSkipped": {
+    "message": "$COUNT$ Zeile(n) übersprungen.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsReadFailed": {
+    "message": "Diese Datei konnte nicht gelesen werden."
+  },
+  "sitesTitle": {
+    "message": "Geschützte Websites"
+  },
+  "resetSites": {
+    "message": "Zurücksetzen"
+  },
+  "sitesHint": {
+    "message": "Der Schutz ist nur auf diesen Websites aktiv. Fügen Sie jede Seite hinzu, die geschützt werden soll."
+  },
+  "addCurrentPage": {
+    "message": "Aktuelle Seite hinzufügen"
+  },
+  "noSites": {
+    "message": "Noch keine Websites hinzugefügt."
+  },
+  "removeSite": {
+    "message": "Website entfernen"
+  },
+  "siteAdded": {
+    "message": "$HOST$ hinzugefügt",
+    "placeholders": {
+      "HOST": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteAlreadyListed": {
+    "message": "Bereits in Ihrer Liste"
+  },
+  "siteNoUrl": {
+    "message": "Die URL der aktuellen Seite konnte nicht ermittelt werden."
+  },
+  "siteInternalPage": {
+    "message": "Diese Seite kann nicht hinzugefügt werden (interne Browserseite)."
+  },
+  "siteTabReadFailed": {
+    "message": "Der aktuelle Tab konnte nicht gelesen werden."
+  },
+  "confirmResetSites": {
+    "message": "Geschützte Websites auf die integrierten KI-Plattformen zurücksetzen?"
+  },
+  "timeJustNow": {
+    "message": "gerade eben"
+  },
+  "timeMinutesAgo": {
+    "message": "vor $COUNT$ Min.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeHoursAgo": {
+    "message": "vor $COUNT$ Std.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeDaysAgo": {
+    "message": "vor $COUNT$ Tg.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "addRuleTitle": {
+    "message": "Regel hinzufügen"
+  },
+  "editRuleTitle": {
+    "message": "Regel bearbeiten"
+  },
+  "saveRule": {
+    "message": "Regel speichern"
+  },
+  "saveChanges": {
+    "message": "Änderungen speichern"
+  },
+  "back": {
+    "message": "Zurück"
+  },
+  "ruleNameLabel": {
+    "message": "Regelname"
+  },
+  "ruleNamePlaceholder": {
+    "message": "z. B. Meine Firmen-ID"
+  },
+  "ruleTypeLabel": {
+    "message": "Was soll diese Regel erkennen?"
+  },
+  "presetCustom": {
+    "message": "Eigenes Muster"
+  },
+  "presetKeyword": {
+    "message": "Bestimmtes Wort oder Text"
+  },
+  "presetPhone": {
+    "message": "Telefonnummern"
+  },
+  "presetId": {
+    "message": "ID-Nummern"
+  },
+  "presetAccount": {
+    "message": "Kontonummern"
+  },
+  "presetAddress": {
+    "message": "Adressen"
+  },
+  "suggestionsLabel": {
+    "message": "Vorschlag zum Ausfüllen wählen"
+  },
+  "keywordLabel": {
+    "message": "Gesuchter Text"
+  },
+  "keywordPlaceholder": {
+    "message": "z. B. Projekt Alpha, ACME Corp"
+  },
+  "keywordHint": {
+    "message": "Jede Nachricht mit diesem Text wird markiert. Groß- und Kleinschreibung spielt keine Rolle."
+  },
+  "patternLabel": {
+    "message": "Regex-Muster (erweitert)"
+  },
+  "patternInvalid": {
+    "message": "Ungültiges Regex-Muster"
+  },
+  "patternTooComplex": {
+    "message": "Regex zu komplex (mögliches ReDoS-Risiko)"
+  },
+  "patternHint": {
+    "message": "Verwenden Sie einen regulären Ausdruck für genaue Treffer."
+  },
+  "replacementLabel": {
+    "message": "Erkannten Text ersetzen durch"
+  },
+  "replacementPlaceholder": {
+    "message": "z. B. [REDACTED]"
+  },
+  "replacementHint": {
+    "message": "So erscheint der sensible Text in der Vorschau, z. B. [REDACTED] oder [MEINE-ID]."
+  },
+  "catEmail": {
+    "message": "E-Mail"
+  },
+  "catPhone": {
+    "message": "Telefon"
+  },
+  "catCardNumber": {
+    "message": "Kartennummer"
+  },
+  "catSsn": {
+    "message": "SSN (USA)"
+  },
+  "catIpAddress": {
+    "message": "IP-Adresse"
+  },
+  "catIban": {
+    "message": "IBAN"
+  },
+  "catName": {
+    "message": "Name"
+  },
+  "catDob": {
+    "message": "Geburtsdatum"
+  },
+  "catPassport": {
+    "message": "Reisepass"
+  },
+  "catAddress": {
+    "message": "Adresse"
+  },
+  "catToken": {
+    "message": "Token"
+  },
+  "catSecret": {
+    "message": "Geheimer Wert"
+  },
+  "catNationalId": {
+    "message": "Nationale ID-Nummer"
+  },
+  "catDbUri": {
+    "message": "Datenbank-URI"
+  },
+  "catCredential": {
+    "message": "Zugangsdaten"
+  },
+  "catPrivateKey": {
+    "message": "Privater Schlüssel"
+  },
+  "catApiKey": {
+    "message": "API-Schlüssel"
+  },
+  "catPassword": {
+    "message": "Passwort"
+  },
+  "catAwsKey": {
+    "message": "AWS-Schlüssel"
+  },
+  "catGithubToken": {
+    "message": "GitHub-Token"
+  },
+  "catSlackToken": {
+    "message": "Slack-Token"
+  },
+  "catStripeKey": {
+    "message": "Stripe-Schlüssel"
+  },
+  "catCustom": {
+    "message": "Benutzerdefiniert"
+  },
+  "catCustomRule": {
+    "message": "Eigene Regel"
+  },
+  "catWatchlist": {
+    "message": "Beobachtungsliste"
+  },
+  "catRedacted": {
+    "message": "Geschwärzt"
+  },
+  "catSelection": {
+    "message": "Auswahl"
+  },
+  "ruleNationalId": {
+    "message": "Nationale Identifikationsnummer"
+  },
+  "ruleTaxId": {
+    "message": "Arbeitgeber-ID / Steuernummer"
+  },
+  "ruleDobVerbal": {
+    "message": "Geburtsdatum in englischem Text (z. B. \"born on January 5, 1990\")"
+  },
+  "ruleBankAccount": {
+    "message": "Kontonummer (8 bis 18 Ziffern)"
+  },
+  "ruleDriversLicense": {
+    "message": "Führerschein / Genehmigungsnummer"
+  },
+  "ruleApiKeyAssign": {
+    "message": "Zuweisung von API-Schlüssel / Passwort"
+  },
+  "commandOpenComposer": {
+    "message": "Sether Composer öffnen"
+  },
+  "composerTitle": {
+    "message": "Sether Composer"
+  },
+  "composerTagline": {
+    "message": "Erst hier schreiben. Nichts verlässt Ihren Browser."
+  },
+  "composerOpen": {
+    "message": "Composer öffnen"
+  },
+  "composerOpenSelection": {
+    "message": "In Sether Composer öffnen"
+  },
+  "composerPlaceholder": {
+    "message": "Prompt schreiben oder einfügen. Ich markiere persönliche Daten und Geheimnisse beim Tippen."
+  },
+  "composerProtected": {
+    "message": "$COUNT$ geschützt",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "composerClear": {
+    "message": "Leeren"
+  },
+  "composerCopy": {
+    "message": "Sicheren Prompt kopieren"
+  },
+  "composerInsert": {
+    "message": "In den Chat einfügen"
+  },
+  "composerCopied": {
+    "message": "Kopiert. Fügen Sie ihn in Ihren KI-Chat ein."
+  },
+  "composerInserted": {
+    "message": "Zum Chatfeld dieser Seite hinzugefügt."
+  },
+  "composerStillSensitive": {
+    "message": "Ihr Prompt enthält noch $COUNT$ sensible Element(e). Erneut klicken, um ihn trotzdem zu verwenden.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "composerSiteOff": {
+    "message": "Sether Shield ist auf dieser Website aus. Kopieren Sie den Prompt oder fügen Sie die Website über das Symbol in der Symbolleiste hinzu."
+  },
+  "composerNoEditor": {
+    "message": "Klicken Sie einmal in das Chatfeld der Seite und versuchen Sie es erneut."
+  },
+  "composerNoPage": {
+    "message": "In diesem Tab ist kein Chatfeld erreichbar. Kopieren Sie stattdessen den Prompt."
+  },
+  "composerReplyTitle": {
+    "message": "Antwort wiederherstellen"
+  },
+  "composerReplyHint": {
+    "message": "Fügen Sie die Antwort der KI ein. Ihre Köder und Masken werden wieder zu den echten Werten, nur auf dieser Seite."
+  },
+  "composerReplyPlaceholder": {
+    "message": "Antwort hier einfügen"
+  },
+  "composerReplyRestored": {
+    "message": "$COUNT$ Wert(e) wiederhergestellt",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
   }
 }

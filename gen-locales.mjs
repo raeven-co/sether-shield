@@ -14,11 +14,19 @@ const LOCALES_DIR = '_locales';
 const OUT = 'src/locales.ts';
 const DEFAULT_LOCALE = 'en';
 
-/** Read one _locales/<lang>/messages.json and flatten { key: { message } } -> { key: message }. */
+/** Read one _locales/<lang>/messages.json and flatten { key: { message } } -> { key: message }.
+ *  Named placeholders ($HOST$ with "content": "$1") are resolved to their
+ *  positional content, which is what translate() substitutes. */
 function readLocale(lang) {
   const raw = JSON.parse(readFileSync(join(LOCALES_DIR, lang, 'messages.json'), 'utf8'));
   const flat = {};
-  for (const [key, entry] of Object.entries(raw)) flat[key] = entry.message;
+  for (const [key, entry] of Object.entries(raw)) {
+    let message = entry.message;
+    for (const [name, ph] of Object.entries(entry.placeholders ?? {})) {
+      message = message.replace(new RegExp(`\\$${name}\\$`, 'gi'), () => ph.content);
+    }
+    flat[key] = message;
+  }
   return flat;
 }
 

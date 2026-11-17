@@ -63,7 +63,7 @@
     "message": "忽略"
   },
   "headsUp": {
-    "message": "注意 — 您的提示中仍有 $COUNT$ 个敏感项。",
+    "message": "您的提示中仍有 $COUNT$ 个敏感项。再次发送即可照常发送。",
     "placeholders": {
       "COUNT": {
         "content": "$1"
@@ -138,5 +138,509 @@
   },
   "ctxDecoy": {
     "message": "替换为诱饵值"
+  },
+  "itemsToScrubOne": {
+    "message": "1 项待清理"
+  },
+  "itemsToScrub": {
+    "message": "$COUNT$ 项待清理",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgePasted": {
+    "message": "已粘贴"
+  },
+  "badgeDecoy": {
+    "message": "诱饵"
+  },
+  "responseGuardTitle": {
+    "message": "AI 回复防护"
+  },
+  "echoedFromInput": {
+    "message": "回显自您的输入（$COUNT$）：",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "detectedInReply": {
+    "message": "在回复中检测到（$COUNT$）：",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "maskInReply": {
+    "message": "在回复中遮蔽"
+  },
+  "maskedInReply": {
+    "message": "已在回复中遮蔽"
+  },
+  "nothingToMask": {
+    "message": "未在回复中找到"
+  },
+  "showRealValues": {
+    "message": "在此回复中显示真实值"
+  },
+  "restoredInReply": {
+    "message": "已在回复中恢复 $COUNT$ 个值",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "nothingToRestore": {
+    "message": "此处没有可恢复的内容"
+  },
+  "selectionScrubbed": {
+    "message": "已替换为 $VALUE$",
+    "placeholders": {
+      "VALUE": {
+        "content": "$1"
+      }
+    }
+  },
+  "selectionNotEditable": {
+    "message": "请先在输入框中选择文本"
+  },
+  "popupTagline": {
+    "message": "100% 本地隐私保护"
+  },
+  "tabHome": {
+    "message": "首页"
+  },
+  "tabRules": {
+    "message": "规则"
+  },
+  "tabSites": {
+    "message": "网站"
+  },
+  "siteProtected": {
+    "message": "已保护"
+  },
+  "siteNotProtected": {
+    "message": "未保护"
+  },
+  "siteReloadNeeded": {
+    "message": "重新加载此页面以启用"
+  },
+  "siteUnavailable": {
+    "message": "此页面不可用"
+  },
+  "addSite": {
+    "message": "+ 添加"
+  },
+  "rulesTitle": {
+    "message": "清理规则"
+  },
+  "resetDefaults": {
+    "message": "恢复默认"
+  },
+  "addRule": {
+    "message": "+ 添加规则"
+  },
+  "rulesHint": {
+    "message": "规则会在您输入或粘贴时自动检测并隐藏敏感信息。可按需开启或关闭规则。"
+  },
+  "noRules": {
+    "message": "暂无规则。"
+  },
+  "badgeBuiltIn": {
+    "message": "内置"
+  },
+  "ruleActive": {
+    "message": "已启用 · 替换为 $VALUE$",
+    "placeholders": {
+      "VALUE": {
+        "content": "$1"
+      }
+    }
+  },
+  "editRule": {
+    "message": "编辑规则"
+  },
+  "confirmResetRules": {
+    "message": "确定要将所有内置规则恢复为默认设置吗？"
+  },
+  "watchlistTitle": {
+    "message": "我的监视列表"
+  },
+  "sampleFile": {
+    "message": "示例文件"
+  },
+  "importFile": {
+    "message": "导入文件"
+  },
+  "watchlistHint": {
+    "message": "下载示例文件，填入您自己的姓名、邮箱和证件号以及每项的处理方式（涂黑、遮蔽或诱饵），然后导入。导入会替换当前列表。这些条目仅保存在本设备上，绝不会离开您的浏览器。"
+  },
+  "noWatchlist": {
+    "message": "尚未导入监视列表。"
+  },
+  "termRedact": {
+    "message": "涂黑"
+  },
+  "termMask": {
+    "message": "遮蔽"
+  },
+  "termDecoy": {
+    "message": "诱饵"
+  },
+  "termAutoReplacement": {
+    "message": "自动生成"
+  },
+  "removeFromWatchlist": {
+    "message": "从列表中移除"
+  },
+  "termsSampleDownloaded": {
+    "message": "示例已下载。填写后请使用“导入文件”。"
+  },
+  "termsFileTooLarge": {
+    "message": "文件过大（最大 512 KB）。"
+  },
+  "termsNoneFound": {
+    "message": "文件中未找到任何条目。"
+  },
+  "termsImported": {
+    "message": "已导入 $COUNT$ 个条目。现已在您的受保护网站上生效。",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsLinesSkipped": {
+    "message": "已跳过 $COUNT$ 行。",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsReadFailed": {
+    "message": "无法读取该文件。"
+  },
+  "sitesTitle": {
+    "message": "受保护的网站"
+  },
+  "resetSites": {
+    "message": "重置"
+  },
+  "sitesHint": {
+    "message": "防护仅在这些网站上启用。添加任何您想保护的页面。"
+  },
+  "addCurrentPage": {
+    "message": "添加当前页面"
+  },
+  "noSites": {
+    "message": "尚未添加网站。"
+  },
+  "removeSite": {
+    "message": "移除网站"
+  },
+  "siteAdded": {
+    "message": "已添加 $HOST$",
+    "placeholders": {
+      "HOST": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteAlreadyListed": {
+    "message": "已在您的列表中"
+  },
+  "siteNoUrl": {
+    "message": "无法获取当前页面的网址。"
+  },
+  "siteInternalPage": {
+    "message": "无法添加此页面（浏览器内部页面）。"
+  },
+  "siteTabReadFailed": {
+    "message": "无法读取当前标签页。"
+  },
+  "confirmResetSites": {
+    "message": "将受保护的网站重置为内置的 AI 平台默认列表？"
+  },
+  "timeJustNow": {
+    "message": "刚刚"
+  },
+  "timeMinutesAgo": {
+    "message": "$COUNT$ 分钟前",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeHoursAgo": {
+    "message": "$COUNT$ 小时前",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeDaysAgo": {
+    "message": "$COUNT$ 天前",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "addRuleTitle": {
+    "message": "添加规则"
+  },
+  "editRuleTitle": {
+    "message": "编辑规则"
+  },
+  "saveRule": {
+    "message": "保存规则"
+  },
+  "saveChanges": {
+    "message": "保存更改"
+  },
+  "back": {
+    "message": "返回"
+  },
+  "ruleNameLabel": {
+    "message": "规则名称"
+  },
+  "ruleNamePlaceholder": {
+    "message": "例如：我的公司编号"
+  },
+  "ruleTypeLabel": {
+    "message": "此规则应检测什么？"
+  },
+  "presetCustom": {
+    "message": "自定义模式"
+  },
+  "presetKeyword": {
+    "message": "特定词语或文本"
+  },
+  "presetPhone": {
+    "message": "电话号码"
+  },
+  "presetId": {
+    "message": "证件号码"
+  },
+  "presetAccount": {
+    "message": "账号"
+  },
+  "presetAddress": {
+    "message": "地址"
+  },
+  "suggestionsLabel": {
+    "message": "选择一个建议以自动填写"
+  },
+  "keywordLabel": {
+    "message": "要查找的文本"
+  },
+  "keywordPlaceholder": {
+    "message": "例如：Alpha 项目、ACME Corp"
+  },
+  "keywordHint": {
+    "message": "任何包含此文本的消息都会被标记。不区分大小写。"
+  },
+  "patternLabel": {
+    "message": "正则表达式（高级）"
+  },
+  "patternInvalid": {
+    "message": "正则表达式无效"
+  },
+  "patternTooComplex": {
+    "message": "正则表达式过于复杂（可能有 ReDoS 风险）"
+  },
+  "patternHint": {
+    "message": "使用正则表达式进行精确匹配。"
+  },
+  "replacementLabel": {
+    "message": "将检测到的文本替换为"
+  },
+  "replacementPlaceholder": {
+    "message": "例如：[REDACTED]"
+  },
+  "replacementHint": {
+    "message": "敏感文本在清理预览中的显示方式，例如 [REDACTED] 或 [MY-ID]。"
+  },
+  "catEmail": {
+    "message": "邮箱"
+  },
+  "catPhone": {
+    "message": "电话"
+  },
+  "catCardNumber": {
+    "message": "卡号"
+  },
+  "catSsn": {
+    "message": "美国社会安全号 (SSN)"
+  },
+  "catIpAddress": {
+    "message": "IP 地址"
+  },
+  "catIban": {
+    "message": "IBAN 账号"
+  },
+  "catName": {
+    "message": "姓名"
+  },
+  "catDob": {
+    "message": "出生日期"
+  },
+  "catPassport": {
+    "message": "护照"
+  },
+  "catAddress": {
+    "message": "地址"
+  },
+  "catToken": {
+    "message": "令牌"
+  },
+  "catSecret": {
+    "message": "机密值"
+  },
+  "catNationalId": {
+    "message": "身份证号"
+  },
+  "catDbUri": {
+    "message": "数据库 URI"
+  },
+  "catCredential": {
+    "message": "凭据"
+  },
+  "catPrivateKey": {
+    "message": "私钥"
+  },
+  "catApiKey": {
+    "message": "API 密钥"
+  },
+  "catPassword": {
+    "message": "密码"
+  },
+  "catAwsKey": {
+    "message": "AWS 密钥"
+  },
+  "catGithubToken": {
+    "message": "GitHub 令牌"
+  },
+  "catSlackToken": {
+    "message": "Slack 令牌"
+  },
+  "catStripeKey": {
+    "message": "Stripe 密钥"
+  },
+  "catCustom": {
+    "message": "自定义"
+  },
+  "catCustomRule": {
+    "message": "自定义规则"
+  },
+  "catWatchlist": {
+    "message": "监视列表"
+  },
+  "catRedacted": {
+    "message": "已涂黑"
+  },
+  "catSelection": {
+    "message": "所选内容"
+  },
+  "ruleNationalId": {
+    "message": "国民身份号码"
+  },
+  "ruleTaxId": {
+    "message": "雇主编号 / 税号"
+  },
+  "ruleDobVerbal": {
+    "message": "英文书写的出生日期（如 \"born on January 5, 1990\"）"
+  },
+  "ruleBankAccount": {
+    "message": "银行账号（8 至 18 位数字）"
+  },
+  "ruleDriversLicense": {
+    "message": "驾照 / 许可证编号"
+  },
+  "ruleApiKeyAssign": {
+    "message": "API 密钥 / 密码赋值"
+  },
+  "commandOpenComposer": {
+    "message": "打开 Sether Composer"
+  },
+  "composerTitle": {
+    "message": "Sether Composer"
+  },
+  "composerTagline": {
+    "message": "先在这里写。任何内容都不会离开您的浏览器。"
+  },
+  "composerOpen": {
+    "message": "打开 Composer"
+  },
+  "composerOpenSelection": {
+    "message": "在 Sether Composer 中打开"
+  },
+  "composerPlaceholder": {
+    "message": "输入或粘贴您的提示。您输入时，我会标出个人数据和密钥。"
+  },
+  "composerProtected": {
+    "message": "已保护 $COUNT$ 项",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "composerClear": {
+    "message": "清空"
+  },
+  "composerCopy": {
+    "message": "复制安全提示"
+  },
+  "composerInsert": {
+    "message": "添加到聊天框"
+  },
+  "composerCopied": {
+    "message": "已复制。请粘贴到您的 AI 聊天中。"
+  },
+  "composerInserted": {
+    "message": "已添加到此页面的聊天框。"
+  },
+  "composerStillSensitive": {
+    "message": "您的提示中仍有 $COUNT$ 项敏感内容。再次点击即可照常使用。",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "composerSiteOff": {
+    "message": "Sether Shield 在此网站上未启用。请改为复制提示，或通过工具栏图标添加此网站。"
+  },
+  "composerNoEditor": {
+    "message": "请先在页面的聊天框中点击一下，然后重试。"
+  },
+  "composerNoPage": {
+    "message": "无法访问此标签页中的聊天框。请改为复制提示。"
+  },
+  "composerReplyTitle": {
+    "message": "还原回复"
+  },
+  "composerReplyHint": {
+    "message": "粘贴 AI 的回复。您的诱饵和遮蔽内容会还原为真实值，仅在此页面显示。"
+  },
+  "composerReplyPlaceholder": {
+    "message": "在此粘贴回复"
+  },
+  "composerReplyRestored": {
+    "message": "已还原 $COUNT$ 个值",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
   }
 }

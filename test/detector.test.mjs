@@ -5,7 +5,9 @@
 
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { basicDetectors, secretsDetectors, identityDetectors } from '@raeven-co/sether/browser';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
 const out = await build({
@@ -16,7 +18,7 @@ const out = await build({
   write: false,
 });
 const mod = await import('data:text/javascript;base64,' + Buffer.from(out.outputFiles[0].text).toString('base64'));
-const { detect, scrub, restore, maskValue, applyCustomRules } = mod;
+const { detect, scrub, restore, maskValue, applyCustomRules, labelFor, categoryKey } = mod;
 
 let failed = 0;
 const check = (name, cond) => {
@@ -57,6 +59,19 @@ check('scrub returns a vault', Array.isArray(scrubbed.vault) && scrubbed.vault.l
 check('restore round-trips to the original', restore(scrubbed.text, scrubbed.vault) === sample);
 check('restore is a no-op without placeholders', restore('plain text', scrubbed.vault) === 'plain text');
 
+// ── Category labels ───────────────────────────────────────────────────────────
+// Every label the panel or history can show needs a locale key, or it stays English.
+
+const en = JSON.parse(readFileSync(path.join(dir, '../_locales/en/messages.json'), 'utf8'));
+const shownTypes = [
+  ...[...basicDetectors, ...secretsDetectors, ...identityDetectors].map((d) => d.type),
+  'DB_URI', 'CREDENTIAL', 'PRIVATE_KEY', 'NATIONAL_ID', 'CUSTOM', 'CUSTOM:no-such-rule', 'TERM:t1', 'SELECTION',
+];
+const unkeyed = [...shownTypes.map(labelFor), 'redacted'].filter((l) => !en[categoryKey(l)]);
+check(`every category label has a locale key${unkeyed.length ? ` (missing: ${unkeyed.join(', ')})` : ''}`, unkeyed.length === 0);
+check('labelFor stays English (placeholders and stored history use it)', labelFor('CC') === 'card number');
+check('a user rule name has no category key', categoryKey('My project codes') === undefined);
+
 // ── Credential detection ──────────────────────────────────────────────────────
 
 // The exact prompt the user reported not being detected:
@@ -75,10 +90,25 @@ check('no false positive on LOG_LEVEL', !detect('LOG_LEVEL=debug').some((m) => m
 // ── Masking ───────────────────────────────────────────────────────────────────
 
 if (maskValue) {
-  check('masks DB_URI password', maskValue('mongodb+srv://user:mypass@host.net/', 'DB_URI').includes('***') && !maskValue('mongodb+srv://user:mypass@host.net/', 'DB_URI').includes('mypass'));
-  check('masks CREDENTIAL value', maskValue('SECRET_KEY=abc123', 'CREDENTIAL') === 'SECRET_KEY=***');
-  check('masks email', maskValue('alice@example.com', 'EMAIL').includes('***'));
-  check('masks phone', maskValue('+14155552671', 'PHONE').includes('****'));
+  check('masks DB_URI password', maskValue('mongodb+srv://user:mypass@host.net/', 'DB_URI').includes('•••') && !maskValue('mongodb+srv://user:mypass@host.net/', 'DB_URI').includes('mypass'));
+  check('DB_URI mask keeps scheme and user, hides only the password', maskValue('mongodb+srv://user:mypass@host.net/', 'DB_URI') === 'mongodb+srv://user:•••@host.net/');
+  check('DB_URI mask hides a short password with no user', maskValue('redis://:pw1234@cache.local:6379', 'DB_URI') === 'redis://:•••@cache.local:6379');
+  check('masks CREDENTIAL value', maskValue('SECRET_KEY=abc123', 'CREDENTIAL') === 'SECRET_KEY=•••');
+  check('masks email', maskValue('alice@example.com', 'EMAIL').includes('•••'));
+  check('masks phone', maskValue('+14155552671', 'PHONE').includes('••••'));
+  // ChatGPT's composer turns **…** into bold and drops the asterisks, so a
+  // mask with markdown characters in it is mangled on insert and can't be restored.
+  const samples = [
+    ['Ada Okafor', 'NAME'], ['ada.okafor@gmail.com', 'EMAIL'], ['08031234567', 'PHONE'],
+    ['4242 4242 4242 4242', 'CC'], ['123-45-6789', 'SSN'], ['GB82WEST12345698765432', 'IBAN'],
+    ['10.0.0.1', 'IPV4'], ['SECRET_KEY=abc123', 'CREDENTIAL'], ['hunter2', 'PASSWORD'], ['whatever', 'OTHER'],
+  ];
+  const count = (s, re) => (s.match(re) ?? []).length;
+  const markdownSafe = samples.every(([v, t]) => {
+    const m = maskValue(v, t);
+    return [/\*/g, /_/g, /~/g, /`/g].every((re) => count(m, re) <= count(v, re));
+  });
+  check('masks contain no markdown formatting characters', markdownSafe);
 }
 
 // ── Custom rules (F2) ─────────────────────────────────────────────────────────

@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sether Composer</title>
+  <style>
+    :root {
+      --bg-main: #ffffff;
+      --bg-card: #f9fafb;
+      --bg-hover: #f3f4f6;
+      --border-color: #e5e7eb;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --primary-gradient: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+      --accent-orange: #ea580c;
+      --success-color: #10b981;
+      --decoy: #6d28d9;
+      --danger: #dc2626;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--text-main);
+      background: var(--bg-main);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* A tab (Chrome without side panels) gets a readable column, not 1600px of textarea. */
+    .page {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .head .badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      box-shadow: 0 3px 10px rgba(249, 115, 22, .2);
+    }
+
+    .head h1 {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .head .sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    main {
+      flex: 1;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* ── Mode toggle (mask <-> decoy), same as the in-page panel ── */
+    .mode {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-hover);
+      border-radius: 8px;
+      padding: 3px;
+    }
+
+    .mode-btn {
+      flex: 1;
+      height: 26px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color .15s, color .15s;
+    }
+
+    .mode-btn.active {
+      background: #ffffff;
+      color: var(--accent-orange);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+    }
+
+    .mode-btn:hover:not(.active) {
+      color: #374151;
+    }
+
+    /* ── Editor: a transparent textarea over a highlight layer ── */
+    .editor {
+      position: relative;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: var(--bg-card);
+      transition: border-color .15s;
+    }
+
+    .editor:focus-within {
+      border-color: #f97316;
+    }
+
+    .editor textarea,
+    .editor .hl {
+      width: 100%;
+      min-height: max(180px, 36vh);
+      padding: 10px 12px;
+      font: 13px/1.55 var(--mono);
+      letter-spacing: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      border: 0;
+      /* Same wrap width whether or not the textarea shows a scrollbar,
+         or the highlights drift off the text. */
+      scrollbar-gutter: stable;
+    }
+
+    .editor .hl {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      color: transparent;
+      pointer-events: none;
+    }
+
+    .editor textarea {
+      position: relative;
+      display: block;
+      resize: vertical;
+      background: transparent;
+      color: var(--text-main);
+      caret-color: var(--text-main);
+      outline: none;
+      max-height: 60vh;
+    }
+
+    /* The editor's own border shows focus; a square outline on top of it doesn't fit. */
+    .editor textarea:focus-visible {
+      outline: none;
+    }
+
+    .editor textarea::placeholder {
+      color: #9ca3af;
+    }
+
+    .hl mark {
+      color: transparent;
+      border-radius: 3px;
+    }
+
+    .hl mark.pii {
+      background: rgba(249, 115, 22, .22);
+      box-shadow: inset 0 -2px 0 #f97316;
+    }
+
+    .hl mark.safe {
+      background: rgba(109, 40, 217, .12);
+    }
+
+    .editor-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-top: 1px solid var(--border-color);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .status .alert {
+      color: var(--danger);
+      font-weight: 600;
+    }
+
+    .status .ok {
+      color: var(--success-color);
+      font-weight: 600;
+    }
+
+    .status .safe {
+      color: var(--decoy);
+      font-weight: 600;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    .link-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-hover);
+    }
+
+    /* ── Findings (same rows as the in-page panel) ── */
+    .list {
+      list-style: none;
+      padding: 0 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .list:empty {
+      display: none;
+    }
+
+    .match-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-bottom: 1px solid #f3f4f6;
+      gap: 12px;
+    }
+
+    .match-row:last-child {
+      border-bottom: none;
+    }
+
+    .match-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .match-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .match-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #f97316;
+      flex-shrink: 0;
+    }
+
+    .match-dot.decoy {
+      background: var(--decoy);
+    }
+
+    .match-cat {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .match-preview {
+      font: 12px/1.5 var(--mono);
+      word-break: break-all;
+      color: #374151;
+    }
+
+    .match-orig {
+      text-decoration: line-through;
+      color: #ef4444;
+      opacity: 0.85;
+    }
+
+    .match-arrow {
+      color: #9ca3af;
+      margin: 0 4px;
+    }
+
+    .match-masked {
+      color: var(--success-color);
+      font-weight: 600;
+    }
+
+    .match-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .match-actions button {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color .15s, color .15s;
+    }
+
+    .match-accept {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .match-accept:hover {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    .match-dismiss {
+      background: var(--bg-hover);
+      color: #4b5563;
+    }
+
+    .match-dismiss:hover {
+      background: var(--border-color);
+      color: var(--text-main);
+    }
+
+    /* ── Buttons ── */
+    .btn-primary {
+      width: 100%;
+      height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary-gradient);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, .2);
+      transition: opacity .15s;
+    }
+
+    .btn-primary:hover {
+      opacity: .9;
+    }
+
+    .btn,
+    .btn-dark {
+      height: 34px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color .15s, border-color .15s, opacity .15s;
+    }
+
+    .btn {
+      width: 100%;
+      border: 1px solid var(--border-color);
+      background: #ffffff;
+      color: #374151;
+    }
+
+    .btn:hover {
+      background: var(--bg-card);
+      border-color: #d1d5db;
+    }
+
+    .btn-dark {
+      flex: 1;
+      border: none;
+      background: var(--text-main);
+      color: #fff;
+    }
+
+    .btn-dark:hover:not(:disabled) {
+      opacity: .88;
+    }
+
+    .btn-dark:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    .btn-dark.secondary {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--text-main);
+    }
+
+    button:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid #f97316;
+      outline-offset: 2px;
+    }
+
+    .send-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .notice {
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-hover);
+      color: #374151;
+    }
+
+    .notice.warn {
+      background: #fef2f2;
+      color: #991b1b;
+    }
+
+    .notice.ok {
+      background: #ecfdf5;
+      color: #065f46;
+    }
+
+    /* ── Reply restore ── */
+    .reply {
+      border-top: 1px solid var(--border-color);
+      padding-top: 12px;
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sec-label {
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .reply textarea {
+      width: 100%;
+      min-height: 90px;
+      padding: 10px 12px;
+      font: 12px/1.5 var(--mono);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      resize: vertical;
+      outline: none;
+    }
+
+    .reply textarea:focus {
+      border-color: #f97316;
+    }
+
+    .reply-out {
+      font: 12px/1.55 var(--mono);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding: 10px 12px;
+      border: 1px solid #ddd6fe;
+      border-radius: 12px;
+      background: #f5f3ff;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .reply-status {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--decoy);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* ── Footer ── */
+    .foot {
+      padding: 8px 16px 10px;
+      font-size: 10px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-color);
+    }
+
+    .foot .lock {
+      color: var(--success-color);
+    }
+
+    .foot a {
+      color: var(--accent-orange);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .foot a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <div class="head">
+      <img class="badge" src="icons/icon48.png" alt="" width="28" height="28" />
+      <div>
+        <h1 data-i18n="composerTitle">Sether Composer</h1>
+        <div class="sub" data-i18n="composerTagline">Write here first. Nothing leaves your browser.</div>
+      </div>
+    </div>
+
+    <main>
+      <div class="mode" role="radiogroup" aria-label="Replacement mode">
+        <button class="mode-btn active" type="button" role="radio" aria-checked="true" data-mode="mask" data-i18n="maskMode">Mask</button>
+        <button class="mode-btn" type="button" role="radio" aria-checked="false" data-mode="decoy" id="decoyModeBtn">Decoy</button>
+      </div>
+
+      <div class="editor">
+        <div class="hl" id="highlight" aria-hidden="true"></div>
+        <textarea id="draft" spellcheck="false" aria-label="Prompt" data-i18n-placeholder="composerPlaceholder"
+          placeholder="Write or paste your prompt. I'll flag personal data and secrets as you type."></textarea>
+        <div class="editor-bar" id="editorBar">
+          <div class="status" id="status" aria-live="polite"></div>
+          <button class="link-btn" type="button" id="clearBtn" data-i18n="composerClear">Clear</button>
+        </div>
+      </div>
+
+      <ul class="list" id="findings"></ul>
+
+      <button class="btn-primary" type="button" id="protectBtn" hidden></button>
+      <button class="btn" type="button" id="restoreBtn" hidden></button>
+
+      <div class="send-row">
+        <button class="btn-dark" type="button" id="copyBtn" data-i18n="composerCopy">Copy safe prompt</button>
+        <button class="btn-dark secondary" type="button" id="insertBtn" data-i18n="composerInsert">Add to chat box</button>
+      </div>
+      <div class="notice" id="notice" role="status" hidden></div>
+
+      <section class="reply" aria-labelledby="replyTitle">
+        <div class="sec-label" id="replyTitle" data-i18n="composerReplyTitle">Restore a reply</div>
+        <p class="hint" data-i18n="composerReplyHint">Paste the AI's reply. Your decoys and masks turn back into the real values, on this page only.</p>
+        <textarea id="replyIn" spellcheck="false" aria-labelledby="replyTitle" data-i18n-placeholder="composerReplyPlaceholder"
+          placeholder="Paste the reply here"></textarea>
+        <div class="reply-status" id="replyStatus" hidden></div>
+        <div class="reply-out" id="replyOut" hidden></div>
+        <button class="btn" type="button" id="copyRealBtn" data-i18n="copyRealValues" hidden>Copy reply with real values</button>
+      </section>
+    </main>
+
+    <div class="foot">
+      <span class="lock">●</span> <span data-i18n="localPrivacy">100% local, nothing leaves your browser.</span>
+      <a href="https://sether.raevenmarket.com.ng" target="_blank" rel="noopener">sether</a>
+    </div>
+  </div>
+
+  <script src="dist/composer.js"></script>
+</body>
+
+</html>

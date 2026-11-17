@@ -5,9 +5,6 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sether Shield</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-main: #ffffff;
@@ -176,6 +173,18 @@
     .row .state-active {
       color: var(--accent-orange);
       font-weight: 600;
+    }
+
+    .row .state-warn {
+      color: #dc2626;
+      font-weight: 600;
+    }
+
+    #siteStatus {
+      max-width: 220px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .switch {
@@ -780,6 +789,31 @@
       cursor: not-allowed;
     }
 
+    /* ── Composer entry ── */
+    .composer-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      margin-bottom: 10px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary-gradient);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(249, 115, 22, .2);
+      transition: opacity .15s;
+    }
+
+    .composer-btn:hover {
+      opacity: .9;
+    }
+
     /* ── Footer (always visible) ── */
     .foot {
       flex-shrink: 0;
@@ -822,20 +856,20 @@
     <img class="badge" src="icons/icon48.png" alt="" width="28" height="28" />
     <div class="head-title">
       <h1>Sether Shield</h1>
-      <div class="sub">100% Local PII Guard</div>
+      <div class="sub" data-i18n="popupTagline">100% Local PII Guard</div>
     </div>
   </div>
 
   <!-- Tab Bar -->
   <div class="tabs">
     <button class="tab-btn active" data-tab="home">
-      <span class="tab-icon">🏠</span> Home
+      <span class="tab-icon">🏠</span> <span data-i18n="tabHome">Home</span>
     </button>
     <button class="tab-btn" data-tab="rules">
-      <span class="tab-icon">📋</span> Rules
+      <span class="tab-icon">📋</span> <span data-i18n="tabRules">Rules</span>
     </button>
     <button class="tab-btn" data-tab="sites">
-      <span class="tab-icon">🌐</span> Sites
+      <span class="tab-icon">🌐</span> <span data-i18n="tabSites">Sites</span>
     </button>
   </div>
 
@@ -845,8 +879,19 @@
     <!-- ═══ HOME TAB ═══ -->
     <div class="panel active" id="panelHome">
 
+      <button class="composer-btn" id="openComposerBtn" type="button">
+        <span aria-hidden="true">✎</span> <span data-i18n="composerOpen">Open Composer</span>
+      </button>
+
       <!-- Toggles -->
       <div class="card">
+        <div class="row" style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
+          <div class="row-title">
+            <div class="label" data-i18n="thisSite">This site</div>
+            <div class="state" id="siteStatus"></div>
+          </div>
+          <button class="site-add-btn" id="addThisSiteBtn" data-i18n="addSite" hidden>+ Add</button>
+        </div>
         <div class="row" style="margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">
           <div class="row-title">
             <div class="label" id="lblProtection">Shield Protection</div>
@@ -913,7 +958,7 @@
     <!-- ═══ RULES TAB ═══ -->
     <div class="panel" id="panelRules">
       <div class="sec-hd" style="margin-bottom:10px;">
-        <div class="label">Scrub Rules</div>
+        <div class="label" data-i18n="rulesTitle">Scrub Rules</div>
         <div style="display:flex; gap:10px;">
           <button class="sec-action" id="resetRulesBtn"
             style="color:var(--text-muted);display:inline-flex;align-items:center;gap:3px;"><svg width="10" height="10"
@@ -921,27 +966,27 @@
               stroke-linejoin="round">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
               <path d="M3 3v5h5" />
-            </svg> Reset defaults</button>
-          <button class="sec-action" id="addRuleBtn">+ Add rule</button>
+            </svg> <span data-i18n="resetDefaults">Reset defaults</span></button>
+          <button class="sec-action" id="addRuleBtn" data-i18n="addRule">+ Add rule</button>
         </div>
       </div>
-      <p style="font-size:10px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">
+      <p style="font-size:10px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;" data-i18n="rulesHint">
         Rules automatically detect and hide sensitive info when you type or paste. Toggle rules on/off as needed.
       </p>
       <div class="scroll-list">
         <div class="scroll-list-inner" id="rulesList" style="max-height:220px;">
-          <div class="empty-msg" id="rulesEmpty">No rules yet.</div>
+          <div class="empty-msg" id="rulesEmpty" data-i18n="noRules">No rules yet.</div>
         </div>
       </div>
 
       <div class="sec-hd" style="margin:14px 0 8px;">
-        <div class="label" id="lblWatchlist">My Watchlist</div>
+        <div class="label" id="lblWatchlist" data-i18n="watchlistTitle">My Watchlist</div>
         <div style="display:flex; gap:10px;">
-          <button class="sec-action" id="dlSampleBtn" style="color:var(--text-muted);">⬇ Sample file</button>
-          <button class="sec-action" id="importTermsBtn">⬆ Import file</button>
+          <button class="sec-action" id="dlSampleBtn" style="color:var(--text-muted);">⬇ <span data-i18n="sampleFile">Sample file</span></button>
+          <button class="sec-action" id="importTermsBtn">⬆ <span data-i18n="importFile">Import file</span></button>
         </div>
       </div>
-      <p style="font-size:10px;color:var(--text-muted);margin-bottom:8px;line-height:1.5;" id="watchlistHint">
+      <p style="font-size:10px;color:var(--text-muted);margin-bottom:8px;line-height:1.5;" id="watchlistHint" data-i18n="watchlistHint">
         Download the sample, fill it with your own names, emails and IDs plus how to handle
         each one (redact, mask or decoy), then import it. Importing replaces the current
         watchlist. Terms are stored only on this device and never leave your browser.
@@ -949,7 +994,7 @@
       <input type="file" id="termsFileIn" accept=".csv,.txt,.json" style="display:none;" />
       <div class="scroll-list">
         <div class="scroll-list-inner" id="termsList" style="max-height:150px;">
-          <div class="empty-msg" id="termsEmpty">No watchlist imported yet.</div>
+          <div class="empty-msg" id="termsEmpty" data-i18n="noWatchlist">No watchlist imported yet.</div>
         </div>
       </div>
       <div id="termsMsg" style="font-size:10px;margin-top:6px;line-height:1.5;color:var(--text-muted);"></div>
@@ -958,21 +1003,21 @@
     <!-- ═══ SITES TAB ═══ -->
     <div class="panel" id="panelSites">
       <div class="sec-hd" style="margin-bottom:8px;">
-        <div class="label">Protected Sites</div>
+        <div class="label" data-i18n="sitesTitle">Protected Sites</div>
         <button class="sec-action" id="resetSitesBtn"
           style="color:var(--text-muted);display:inline-flex;align-items:center;gap:3px;"><svg width="10" height="10"
             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
             stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
             <path d="M3 3v5h5" />
-          </svg> Reset</button>
+          </svg> <span data-i18n="resetSites">Reset</span></button>
       </div>
-      <p style="font-size:10px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">
+      <p style="font-size:10px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;" data-i18n="sitesHint">
         The shield only activates on these sites. Add any page you want protected.
       </p>
       <div class="site-add-row">
         <input type="text" id="siteUrlIn" class="form-in" placeholder="https://example.com" />
-        <button class="site-add-btn" id="addSiteBtn">+ Add</button>
+        <button class="site-add-btn" id="addSiteBtn" data-i18n="addSite">+ Add</button>
       </div>
       <button class="site-cur-btn" id="addCurrentSiteBtn" style="width:100%;justify-content:center;margin-bottom:10px;">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
@@ -981,11 +1026,11 @@
           <line x1="12" y1="8" x2="12" y2="16" />
           <line x1="8" y1="12" x2="16" y2="12" />
         </svg>
-        Add current page
+        <span data-i18n="addCurrentPage">Add current page</span>
       </button>
       <div class="scroll-list">
         <div class="scroll-list-inner" id="sitesList" style="max-height:245px;">
-          <div class="empty-msg" id="sitesEmpty">No sites added yet.</div>
+          <div class="empty-msg" id="sitesEmpty" data-i18n="noSites">No sites added yet.</div>
         </div>
       </div>
     </div>
@@ -994,29 +1039,29 @@
   <!-- Add Rule Overlay (full-screen within popup) -->
   <div class="add-rule-overlay" id="addRuleOverlay">
     <div class="aro-head">
-      <button class="aro-back" id="addRuleBack" title="Back">←</button>
+      <button class="aro-back" id="addRuleBack" title="Back" data-i18n-title="back">←</button>
       <span class="aro-title">Add a Rule</span>
     </div>
     <div class="aro-body">
       <div class="form-g">
-        <label class="form-lb">Rule name</label>
-        <input type="text" id="ruleNameIn" class="form-in" placeholder="e.g. My company ID" />
+        <label class="form-lb" data-i18n="ruleNameLabel">Rule name</label>
+        <input type="text" id="ruleNameIn" class="form-in" placeholder="e.g. My company ID" data-i18n-placeholder="ruleNamePlaceholder" />
       </div>
       <div class="form-g">
-        <label class="form-lb">What should this rule detect?</label>
+        <label class="form-lb" data-i18n="ruleTypeLabel">What should this rule detect?</label>
         <div class="type-grid" id="typeGrid">
-          <div class="type-opt" data-type="custom"><span class="ti">⚙️</span> Custom pattern</div>
-          <div class="type-opt" data-type="keyword"><span class="ti">🔤</span> Specific word/text</div>
-          <div class="type-opt" data-type="phone"><span class="ti">📞</span> Phone numbers</div>
-          <div class="type-opt" data-type="id"><span class="ti">🪪</span> ID numbers</div>
-          <div class="type-opt" data-type="account"><span class="ti">🏦</span> Account numbers</div>
-          <div class="type-opt" data-type="address"><span class="ti">📍</span> Addresses</div>
+          <div class="type-opt" data-type="custom"><span class="ti">⚙️</span> <span data-i18n="presetCustom">Custom pattern</span></div>
+          <div class="type-opt" data-type="keyword"><span class="ti">🔤</span> <span data-i18n="presetKeyword">Specific word or text</span></div>
+          <div class="type-opt" data-type="phone"><span class="ti">📞</span> <span data-i18n="presetPhone">Phone numbers</span></div>
+          <div class="type-opt" data-type="id"><span class="ti">🪪</span> <span data-i18n="presetId">ID numbers</span></div>
+          <div class="type-opt" data-type="account"><span class="ti">🏦</span> <span data-i18n="presetAccount">Account numbers</span></div>
+          <div class="type-opt" data-type="address"><span class="ti">📍</span> <span data-i18n="presetAddress">Addresses</span></div>
         </div>
       </div>
 
       <!-- Suggestions list (shown when 'custom' is selected) -->
       <div class="form-g" id="suggestionsGroup" style="display:none; margin-bottom:12px;">
-        <label class="form-lb">Choose a suggestion to autofill</label>
+        <label class="form-lb" data-i18n="suggestionsLabel">Choose a suggestion to autofill</label>
         <div style="display:flex; flex-wrap:wrap; gap:5px;" id="patternSuggestions">
           <span class="type-opt"
             style="padding:4px 8px; font-size:9px; font-weight:600; height:auto; border-radius:6px; flex:none; border-width:1px;"
@@ -1041,24 +1086,24 @@
 
       <!-- Keyword input (shown when 'keyword' selected) -->
       <div class="form-g" id="keywordGroup" style="display:none;">
-        <label class="form-lb">Text to look for</label>
-        <input type="text" id="keywordIn" class="form-in" placeholder="e.g. Project Alpha, ACME Corp" />
-        <div class="form-hint">Any message containing this text will be flagged. Not case-sensitive.</div>
+        <label class="form-lb" data-i18n="keywordLabel">Text to look for</label>
+        <input type="text" id="keywordIn" class="form-in" placeholder="e.g. Project Alpha, ACME Corp" data-i18n-placeholder="keywordPlaceholder" />
+        <div class="form-hint" data-i18n="keywordHint">Any message containing this text will be flagged. Not case-sensitive.</div>
       </div>
 
       <!-- Custom pattern input (shown when 'custom' selected) -->
       <div class="form-g" id="customGroup" style="display:none;">
-        <label class="form-lb">Regex pattern (advanced)</label>
+        <label class="form-lb" data-i18n="patternLabel">Regex pattern (advanced)</label>
         <input type="text" id="customPatternIn" class="form-in" placeholder="e.g. \b\d{3}-\d{3}-\d{4}\b" />
-        <div class="form-err" id="patternErr">Invalid pattern</div>
-        <div class="form-hint">Use a regular expression for precise matching.</div>
+        <div class="form-err" id="patternErr">Invalid regex pattern</div>
+        <div class="form-hint" data-i18n="patternHint">Use a regular expression for precise matching.</div>
       </div>
 
       <!-- Replacement Label input (always visible once a type is selected) -->
       <div class="form-g" id="replacementGroup" style="display:none;">
-        <label class="form-lb">Replace detected text with</label>
-        <input type="text" id="ruleReplacementIn" class="form-in" placeholder="e.g. [REDACTED]" />
-        <div class="form-hint">How the sensitive text should show up in scrub previews, e.g. [REDACTED] or [MY-ID].
+        <label class="form-lb" data-i18n="replacementLabel">Replace detected text with</label>
+        <input type="text" id="ruleReplacementIn" class="form-in" placeholder="e.g. [REDACTED]" data-i18n-placeholder="replacementPlaceholder" />
+        <div class="form-hint" data-i18n="replacementHint">How the sensitive text should show up in scrub previews, e.g. [REDACTED] or [MY-ID].
         </div>
       </div>
     </div>
@@ -1071,7 +1116,7 @@
   <div class="foot">
     <span>
       <span class="sether">
-        <a href="https://setherai.vercel.app" target="_blank">Sether</a>
+        <a href="https://sether.raevenmarket.com.ng" target="_blank">Sether</a>
       </span>
       <span id="lblFooterPrivacy"> 
         100% local, nothing leaves your browser

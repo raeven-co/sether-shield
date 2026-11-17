@@ -63,7 +63,7 @@
     "message": "Ignorar"
   },
   "headsUp": {
-    "message": "Atención — tu prompt aún tiene $COUNT$ elemento(s) sensible(s).",
+    "message": "Tu prompt aún tiene $COUNT$ elemento(s) sensible(s). Envíalo de nuevo para enviarlo de todos modos.",
     "placeholders": {
       "COUNT": {
         "content": "$1"
@@ -138,5 +138,509 @@
   },
   "ctxDecoy": {
     "message": "Sustituir por un señuelo"
+  },
+  "itemsToScrubOne": {
+    "message": "1 elemento que limpiar"
+  },
+  "itemsToScrub": {
+    "message": "$COUNT$ elementos que limpiar",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgePasted": {
+    "message": "pegado"
+  },
+  "badgeDecoy": {
+    "message": "señuelo"
+  },
+  "responseGuardTitle": {
+    "message": "Control de respuestas de IA"
+  },
+  "echoedFromInput": {
+    "message": "Repetido de lo que escribiste ($COUNT$):",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "detectedInReply": {
+    "message": "Detectado en la respuesta ($COUNT$):",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "maskInReply": {
+    "message": "Enmascarar en la respuesta"
+  },
+  "maskedInReply": {
+    "message": "Enmascarado en la respuesta"
+  },
+  "nothingToMask": {
+    "message": "No se encontró en la respuesta"
+  },
+  "showRealValues": {
+    "message": "Mostrar los valores reales en esta respuesta"
+  },
+  "restoredInReply": {
+    "message": "$COUNT$ valor(es) restaurado(s) en la respuesta",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "nothingToRestore": {
+    "message": "Nada que restaurar aquí"
+  },
+  "selectionScrubbed": {
+    "message": "Reemplazado por $VALUE$",
+    "placeholders": {
+      "VALUE": {
+        "content": "$1"
+      }
+    }
+  },
+  "selectionNotEditable": {
+    "message": "Primero selecciona texto dentro del cuadro de mensaje"
+  },
+  "popupTagline": {
+    "message": "Protección de datos 100 % local"
+  },
+  "tabHome": {
+    "message": "Inicio"
+  },
+  "tabRules": {
+    "message": "Reglas"
+  },
+  "tabSites": {
+    "message": "Sitios"
+  },
+  "siteProtected": {
+    "message": "Protegido"
+  },
+  "siteNotProtected": {
+    "message": "No protegido"
+  },
+  "siteReloadNeeded": {
+    "message": "Recarga la página para activarlo"
+  },
+  "siteUnavailable": {
+    "message": "No disponible en esta página"
+  },
+  "addSite": {
+    "message": "+ Añadir"
+  },
+  "rulesTitle": {
+    "message": "Reglas de limpieza"
+  },
+  "resetDefaults": {
+    "message": "Restablecer"
+  },
+  "addRule": {
+    "message": "+ Regla"
+  },
+  "rulesHint": {
+    "message": "Las reglas detectan y ocultan automáticamente la información sensible cuando escribes o pegas. Actívalas o desactívalas según lo necesites."
+  },
+  "noRules": {
+    "message": "Aún no hay reglas."
+  },
+  "badgeBuiltIn": {
+    "message": "integrado"
+  },
+  "ruleActive": {
+    "message": "Activa · reemplaza con $VALUE$",
+    "placeholders": {
+      "VALUE": {
+        "content": "$1"
+      }
+    }
+  },
+  "editRule": {
+    "message": "Editar regla"
+  },
+  "confirmResetRules": {
+    "message": "¿Seguro que quieres restablecer todas las reglas integradas a su configuración predeterminada?"
+  },
+  "watchlistTitle": {
+    "message": "Mi lista de vigilancia"
+  },
+  "sampleFile": {
+    "message": "Ejemplo"
+  },
+  "importFile": {
+    "message": "Importar"
+  },
+  "watchlistHint": {
+    "message": "Descarga el ejemplo, rellénalo con tus propios nombres, correos e identificadores y cómo tratar cada uno (censurar, enmascarar o señuelo) y luego impórtalo. Importar reemplaza la lista actual. Los términos se guardan solo en este dispositivo y nunca salen de tu navegador."
+  },
+  "noWatchlist": {
+    "message": "Aún no has importado ninguna lista."
+  },
+  "termRedact": {
+    "message": "censurar"
+  },
+  "termMask": {
+    "message": "enmascarar"
+  },
+  "termDecoy": {
+    "message": "señuelo"
+  },
+  "termAutoReplacement": {
+    "message": "generado automáticamente"
+  },
+  "removeFromWatchlist": {
+    "message": "Quitar de la lista"
+  },
+  "termsSampleDownloaded": {
+    "message": "Ejemplo descargado. Rellénalo y luego usa Importar."
+  },
+  "termsFileTooLarge": {
+    "message": "Archivo demasiado grande (máx. 512 KB)."
+  },
+  "termsNoneFound": {
+    "message": "No se encontraron términos en el archivo."
+  },
+  "termsImported": {
+    "message": "$COUNT$ término(s) importado(s). Ya activos en tus sitios protegidos.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsLinesSkipped": {
+    "message": "$COUNT$ línea(s) omitida(s).",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsReadFailed": {
+    "message": "No se pudo leer ese archivo."
+  },
+  "sitesTitle": {
+    "message": "Sitios protegidos"
+  },
+  "resetSites": {
+    "message": "Restablecer"
+  },
+  "sitesHint": {
+    "message": "El escudo solo se activa en estos sitios. Añade cualquier página que quieras proteger."
+  },
+  "addCurrentPage": {
+    "message": "Añadir la página actual"
+  },
+  "noSites": {
+    "message": "Aún no hay sitios añadidos."
+  },
+  "removeSite": {
+    "message": "Quitar sitio"
+  },
+  "siteAdded": {
+    "message": "$HOST$ añadido",
+    "placeholders": {
+      "HOST": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteAlreadyListed": {
+    "message": "Ya está en tu lista"
+  },
+  "siteNoUrl": {
+    "message": "No se pudo obtener la URL de la página actual."
+  },
+  "siteInternalPage": {
+    "message": "Esta página no se puede añadir (página interna del navegador)."
+  },
+  "siteTabReadFailed": {
+    "message": "No se pudo leer la pestaña actual."
+  },
+  "confirmResetSites": {
+    "message": "¿Restablecer los sitios protegidos a las plataformas de IA predeterminadas?"
+  },
+  "timeJustNow": {
+    "message": "ahora mismo"
+  },
+  "timeMinutesAgo": {
+    "message": "hace $COUNT$ min",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeHoursAgo": {
+    "message": "hace $COUNT$ h",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeDaysAgo": {
+    "message": "hace $COUNT$ d",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "addRuleTitle": {
+    "message": "Añadir una regla"
+  },
+  "editRuleTitle": {
+    "message": "Editar regla"
+  },
+  "saveRule": {
+    "message": "Guardar regla"
+  },
+  "saveChanges": {
+    "message": "Guardar cambios"
+  },
+  "back": {
+    "message": "Atrás"
+  },
+  "ruleNameLabel": {
+    "message": "Nombre de la regla"
+  },
+  "ruleNamePlaceholder": {
+    "message": "p. ej., ID de mi empresa"
+  },
+  "ruleTypeLabel": {
+    "message": "¿Qué debe detectar esta regla?"
+  },
+  "presetCustom": {
+    "message": "Patrón personalizado"
+  },
+  "presetKeyword": {
+    "message": "Palabra o texto concreto"
+  },
+  "presetPhone": {
+    "message": "Números de teléfono"
+  },
+  "presetId": {
+    "message": "Números de identificación"
+  },
+  "presetAccount": {
+    "message": "Números de cuenta"
+  },
+  "presetAddress": {
+    "message": "Direcciones"
+  },
+  "suggestionsLabel": {
+    "message": "Elige una sugerencia para autocompletar"
+  },
+  "keywordLabel": {
+    "message": "Texto que buscar"
+  },
+  "keywordPlaceholder": {
+    "message": "p. ej., Proyecto Alpha, ACME Corp"
+  },
+  "keywordHint": {
+    "message": "Se marcará cualquier mensaje que contenga este texto. No distingue mayúsculas."
+  },
+  "patternLabel": {
+    "message": "Expresión regular (avanzado)"
+  },
+  "patternInvalid": {
+    "message": "Expresión regular no válida"
+  },
+  "patternTooComplex": {
+    "message": "Expresión demasiado compleja (posible riesgo de ReDoS)"
+  },
+  "patternHint": {
+    "message": "Usa una expresión regular para una coincidencia precisa."
+  },
+  "replacementLabel": {
+    "message": "Reemplazar el texto detectado con"
+  },
+  "replacementPlaceholder": {
+    "message": "p. ej., [REDACTED]"
+  },
+  "replacementHint": {
+    "message": "Cómo aparece el texto sensible en las vistas previas, p. ej., [REDACTED] o [MI-ID]."
+  },
+  "catEmail": {
+    "message": "Correo"
+  },
+  "catPhone": {
+    "message": "Teléfono"
+  },
+  "catCardNumber": {
+    "message": "Número de tarjeta"
+  },
+  "catSsn": {
+    "message": "Número SSN (EE. UU.)"
+  },
+  "catIpAddress": {
+    "message": "Dirección IP"
+  },
+  "catIban": {
+    "message": "IBAN"
+  },
+  "catName": {
+    "message": "Nombre"
+  },
+  "catDob": {
+    "message": "Fecha de nacimiento"
+  },
+  "catPassport": {
+    "message": "Pasaporte"
+  },
+  "catAddress": {
+    "message": "Dirección"
+  },
+  "catToken": {
+    "message": "Token"
+  },
+  "catSecret": {
+    "message": "Secreto"
+  },
+  "catNationalId": {
+    "message": "Documento de identidad"
+  },
+  "catDbUri": {
+    "message": "URI de base de datos"
+  },
+  "catCredential": {
+    "message": "Credencial"
+  },
+  "catPrivateKey": {
+    "message": "Clave privada"
+  },
+  "catApiKey": {
+    "message": "Clave de API"
+  },
+  "catPassword": {
+    "message": "Contraseña"
+  },
+  "catAwsKey": {
+    "message": "Clave de AWS"
+  },
+  "catGithubToken": {
+    "message": "Token de GitHub"
+  },
+  "catSlackToken": {
+    "message": "Token de Slack"
+  },
+  "catStripeKey": {
+    "message": "Clave de Stripe"
+  },
+  "catCustom": {
+    "message": "Personalizado"
+  },
+  "catCustomRule": {
+    "message": "Regla personalizada"
+  },
+  "catWatchlist": {
+    "message": "Lista de vigilancia"
+  },
+  "catRedacted": {
+    "message": "Censurado"
+  },
+  "catSelection": {
+    "message": "Selección"
+  },
+  "ruleNationalId": {
+    "message": "Número de identificación nacional"
+  },
+  "ruleTaxId": {
+    "message": "ID de empleador / número fiscal"
+  },
+  "ruleDobVerbal": {
+    "message": "Fecha de nacimiento escrita en inglés (p. ej. \"born on January 5, 1990\")"
+  },
+  "ruleBankAccount": {
+    "message": "Número de cuenta bancaria (8 a 18 dígitos)"
+  },
+  "ruleDriversLicense": {
+    "message": "Licencia de conducir / número de permiso"
+  },
+  "ruleApiKeyAssign": {
+    "message": "Asignación de clave API / contraseña"
+  },
+  "commandOpenComposer": {
+    "message": "Abrir Sether Composer"
+  },
+  "composerTitle": {
+    "message": "Sether Composer"
+  },
+  "composerTagline": {
+    "message": "Escribe aquí primero. Nada sale de tu navegador."
+  },
+  "composerOpen": {
+    "message": "Abrir Composer"
+  },
+  "composerOpenSelection": {
+    "message": "Abrir en Sether Composer"
+  },
+  "composerPlaceholder": {
+    "message": "Escribe o pega tu prompt. Marcaré los datos personales y los secretos mientras escribes."
+  },
+  "composerProtected": {
+    "message": "$COUNT$ protegido(s)",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "composerClear": {
+    "message": "Borrar"
+  },
+  "composerCopy": {
+    "message": "Copiar prompt seguro"
+  },
+  "composerInsert": {
+    "message": "Añadir al chat"
+  },
+  "composerCopied": {
+    "message": "Copiado. Pégalo en tu chat de IA."
+  },
+  "composerInserted": {
+    "message": "Añadido al cuadro de chat de esta página."
+  },
+  "composerStillSensitive": {
+    "message": "Tu prompt aún tiene $COUNT$ elemento(s) sensible(s). Haz clic de nuevo para usarlo de todos modos.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "composerSiteOff": {
+    "message": "Sether Shield está desactivado en este sitio. Copia el prompt o añade el sitio desde el icono de la barra de herramientas."
+  },
+  "composerNoEditor": {
+    "message": "Haz clic una vez en el cuadro de chat de la página y vuelve a intentarlo."
+  },
+  "composerNoPage": {
+    "message": "No se puede acceder a un cuadro de chat en esta pestaña. Copia el prompt en su lugar."
+  },
+  "composerReplyTitle": {
+    "message": "Restaurar una respuesta"
+  },
+  "composerReplyHint": {
+    "message": "Pega la respuesta de la IA. Tus señuelos y máscaras vuelven a ser los valores reales, solo en esta página."
+  },
+  "composerReplyPlaceholder": {
+    "message": "Pega la respuesta aquí"
+  },
+  "composerReplyRestored": {
+    "message": "$COUNT$ valor(es) restaurado(s)",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
   }
 }

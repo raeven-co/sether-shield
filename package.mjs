@@ -30,7 +30,10 @@ const files = new Set(['manifest.json']);
 const addIcons = (obj) => { for (const p of Object.values(obj ?? {})) files.add(p); };
 addIcons(manifest.icons);
 addIcons(manifest.action?.default_icon);
-if (manifest.action?.default_popup) files.add(manifest.action.default_popup);
+// Extension pages: each pulls its own script, and each is held to the
+// no-remote-resources rule below.
+const pages = [manifest.action?.default_popup, manifest.side_panel?.default_path].filter(Boolean);
+for (const p of pages) files.add(p);
 if (manifest.background?.service_worker) files.add(manifest.background.service_worker);
 for (const cs of manifest.content_scripts ?? []) {
   for (const js of cs.js ?? []) files.add(js);
@@ -53,12 +56,18 @@ if (manifest.default_locale) {
   }
 }
 
-// popup.html pulls its script with a relative src; make sure that came along.
-if (manifest.action?.default_popup && existsSync(manifest.action.default_popup)) {
-  const html = readFileSync(manifest.action.default_popup, 'utf8');
+// Pages pull their scripts with a relative src; make sure those came along.
+for (const page of pages) {
+  if (!existsSync(page)) continue;
+  const html = readFileSync(page, 'utf8');
   for (const m of html.matchAll(/(?:src|href)="([^"#:]+)"/g)) {
     const ref = m[1].replace(/^\.\//, '');
     if (!ref.startsWith('http') && existsSync(ref)) files.add(ref);
+  }
+  // "Zero network calls" covers extension pages too: no remote fonts, styles
+  // or scripts (remote scripts are also banned outright in MV3).
+  for (const m of html.matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="(?:https?:)?\/\/[^"]*"/gi)) {
+    fail(`${page} loads a remote resource: ${m[0]}`);
   }
 }
 

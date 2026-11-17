@@ -23,11 +23,13 @@ import {
   getCustomTerms,
   setCustomTerms,
   deleteCustomTerm,
+  builtinNameKey,
 } from './storage.js';
 
-import type { CustomRule } from './types.js';
-import { isRegexSafe } from './detector.js';
+import type { CustomRule, StatusResponse } from './types.js';
+import { isRegexSafe, categoryKey } from './detector.js';
 import { parseTermsFile, sampleTermsFile, type CustomTerm } from './terms.js';
+import { openComposer } from './open-composer.js';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -48,13 +50,14 @@ const RULE_PRESETS: Record<string, { icon: string; pattern: string; flags: strin
   address: { icon: '📍', pattern: '\\d+\\s+[A-Za-z]+(?:\\s+[A-Za-z]+){1,5}(?:,\\s*[A-Za-z]+)?', flags: 'g', desc: 'Detects street addresses with numbers', replacement: '[ADDRESS]' },
 };
 
-const PRESET_NAMES: Record<string, string> = {
-  phone: 'Phone numbers',
-  id: 'ID numbers',
-  account: 'Account numbers',
-  address: 'Addresses',
-  keyword: 'Specific text',
-  custom: 'Custom pattern',
+/** Locale keys for the default name of a new rule of each type. */
+const PRESET_NAME_KEYS: Record<string, string> = {
+  phone: 'presetPhone',
+  id: 'presetId',
+  account: 'presetAccount',
+  address: 'presetAddress',
+  keyword: 'presetKeyword',
+  custom: 'presetCustom',
 };
 
 const RULE_ICONS: Record<string, string> = {
@@ -75,6 +78,7 @@ const stateEl = $('state');
 const autoRedactToggle = $<HTMLInputElement>('autoRedactToggle');
 const autoRedactState = $('autoRedactState');
 const decoyModeToggle = $<HTMLInputElement>('decoyModeToggle');
+const openComposerBtn = $<HTMLButtonElement>('openComposerBtn');
 const decoyModeState = $('decoyModeState');
 const langSelect = $<HTMLSelectElement>('langSelect');
 const selectedLangName = $('selectedLangName');
@@ -91,6 +95,8 @@ const lblScrubbedCap = $('lblScrubbedCap');
 const lblCaughtCap = $('lblCaughtCap');
 const lblHistory = $('lblHistory');
 const lblFooterPrivacy = $('lblFooterPrivacy');
+const siteStatus = $('siteStatus');
+const addThisSiteBtn = $<HTMLButtonElement>('addThisSiteBtn');
 
 // Rules
 const rulesList = $('rulesList');
@@ -166,14 +172,29 @@ function applyDecoyMode(enabled: boolean): void {
 function timeAgo(ts: number): string {
   const diff = Date.now() - ts;
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 1) return translate('timeJustNow');
+  if (mins < 60) return translate('timeMinutesAgo', String(mins));
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+  if (hours < 24) return translate('timeHoursAgo', String(hours));
+  return translate('timeDaysAgo', String(Math.floor(hours / 24)));
+}
+
+/** Static copy in popup.html, tagged data-i18n (text), data-i18n-title and
+ *  data-i18n-placeholder with a key from _locales. */
+function applyStaticTranslations(): void {
+  document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
+    el.textContent = translate(el.dataset.i18n ?? '');
+  });
+  document.querySelectorAll<HTMLElement>('[data-i18n-title]').forEach((el) => {
+    el.title = translate(el.dataset.i18nTitle ?? '');
+  });
+  document.querySelectorAll<HTMLInputElement>('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = translate(el.dataset.i18nPlaceholder ?? '');
+  });
 }
 
 function renderLabels(): void {
+  applyStaticTranslations();
   lblProtection.textContent = translate('protectionLabel');
   lblLanguage.textContent = LANG_LABELS[langSelect.value] || 'Language';
   lblAutoRedact.textContent = translate('autoRedactLabel');
@@ -223,9 +244,11 @@ async function renderHistory(): Promise<void> {
     dot.className = 'h-dot';
     cat.appendChild(dot);
 
+    // Records store the English label; translate it here, old records included.
     const catText = document.createElement('span');
-    catText.style.textTransform = 'capitalize';
-    catText.textContent = r.category;
+    const catKey = categoryKey(r.category) ?? builtinNameKey(r.category);
+    if (!catKey) catText.style.textTransform = 'capitalize';
+    catText.textContent = catKey ? translate(catKey) : r.category;
     cat.appendChild(catText);
 
     if (r.source === 'paste') {
@@ -242,7 +265,7 @@ async function renderHistory(): Promise<void> {
 
     const meta = document.createElement('div');
     meta.className = 'h-meta';
-    meta.textContent = `${safeHostname(r.pageUrl)} — ${timeAgo(r.timestamp)}`;
+    meta.textContent = `${sourceName(r.pageUrl)} — ${timeAgo(r.timestamp)}`;
 
     info.appendChild(cat);
     info.appendChild(meta);
@@ -265,7 +288,19 @@ function safeHostname(url: string): string {
   try { return new URL(url).hostname; } catch { return ''; }
 }
 
+/** Where a redaction happened: the site, or the composer (an extension page,
+ *  whose hostname is just the extension id). */
+function sourceName(url: string): string {
+  return url.startsWith('chrome-extension://') ? translate('composerTitle') : safeHostname(url);
+}
+
 // ── Rules ─────────────────────────────────────────────────────────────────────
+
+/** A shipped built-in rule name in the UI language; any other name as typed. */
+function ruleDisplayName(name: string): string {
+  const key = builtinNameKey(name);
+  return key ? translate(key) : name;
+}
 
 function ruleTypeIcon(rule: { pattern: string; builtIn: boolean }): string {
   if (rule.pattern.includes('\\d') && rule.pattern.includes('\\s') && rule.pattern.includes('+?')) return '📞';
@@ -302,20 +337,20 @@ async function renderRules(): Promise<void> {
 
     const textSpan = document.createElement('span');
     textSpan.className = 'rule-title-txt';
-    textSpan.textContent = rule.name;
-    textSpan.title = rule.name;
+    textSpan.textContent = ruleDisplayName(rule.name);
+    textSpan.title = textSpan.textContent;
     nameEl.appendChild(textSpan);
 
     if (rule.builtIn) {
       const badge = document.createElement('span');
       badge.className = 'rule-badge';
-      badge.textContent = 'built-in';
+      badge.textContent = translate('badgeBuiltIn');
       nameEl.appendChild(badge);
     }
 
     const desc = document.createElement('div');
     desc.className = 'rule-desc';
-    desc.textContent = rule.enabled ? `Active · replaces with ${rule.replacement}` : 'Disabled';
+    desc.textContent = rule.enabled ? translate('ruleActive', rule.replacement) : translate('disabled');
 
     body.appendChild(nameEl);
     body.appendChild(desc);
@@ -343,7 +378,7 @@ async function renderRules(): Promise<void> {
     const editBtn = document.createElement('button');
     editBtn.className = 'rule-edit';
     editBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>`;
-    editBtn.title = 'Edit rule';
+    editBtn.title = translate('editRule');
     editBtn.addEventListener('click', () => {
       openEditRule(rule);
     });
@@ -380,6 +415,9 @@ function notifyContentScript(action: 'reloadRules' | 'reloadSites' = 'reloadRule
 
 let selectedType: string | null = null;
 let editingRuleId: string | null = null;
+/** Stored name of the rule being edited, so an untouched translated built-in
+ *  name is saved back in English and keeps following the language. */
+let editingRuleName = '';
 
 addRuleBtn.addEventListener('click', () => openAddRule());
 addRuleBack.addEventListener('click', () => closeAddRule());
@@ -387,8 +425,8 @@ addRuleBack.addEventListener('click', () => closeAddRule());
 function openAddRule(): void {
   editingRuleId = null;
   addRuleOverlay.classList.add('open');
-  addRuleOverlay.querySelector('.aro-title')!.textContent = 'Add a Rule';
-  saveRuleBtn.textContent = 'Save rule';
+  addRuleOverlay.querySelector('.aro-title')!.textContent = translate('addRuleTitle');
+  saveRuleBtn.textContent = translate('saveRule');
   
   ruleNameIn.value = '';
   keywordIn.value = '';
@@ -409,10 +447,11 @@ function openAddRule(): void {
 function openEditRule(rule: CustomRule): void {
   editingRuleId = rule.id;
   addRuleOverlay.classList.add('open');
-  addRuleOverlay.querySelector('.aro-title')!.textContent = 'Edit Rule';
-  saveRuleBtn.textContent = 'Save changes';
+  addRuleOverlay.querySelector('.aro-title')!.textContent = translate('editRuleTitle');
+  saveRuleBtn.textContent = translate('saveChanges');
 
-  ruleNameIn.value = rule.name;
+  editingRuleName = rule.name;
+  ruleNameIn.value = ruleDisplayName(rule.name);
   ruleReplacementIn.value = rule.replacement;
   
   keywordIn.value = '';
@@ -474,7 +513,8 @@ typeGrid.addEventListener('click', (e) => {
   // Apply default replacement label and name if empty
   if (selectedType) {
     if (!ruleNameIn.value.trim()) {
-      ruleNameIn.value = PRESET_NAMES[selectedType] || '';
+      const nameKey = PRESET_NAME_KEYS[selectedType];
+      ruleNameIn.value = nameKey ? translate(nameKey) : '';
     }
     if (selectedType !== 'keyword' && selectedType !== 'custom') {
       const preset = RULE_PRESETS[selectedType];
@@ -524,12 +564,12 @@ customPatternIn.addEventListener('input', () => {
         patternErr.classList.remove('show');
         customPatternIn.classList.remove('err');
       } else {
-        patternErr.textContent = 'Regex is too complex (potential ReDoS risk)';
+        patternErr.textContent = translate('patternTooComplex');
         patternErr.classList.add('show');
         customPatternIn.classList.add('err');
       }
     } catch {
-      patternErr.textContent = 'Invalid regex pattern';
+      patternErr.textContent = translate('patternInvalid');
       patternErr.classList.add('show');
       customPatternIn.classList.add('err');
     }
@@ -588,7 +628,8 @@ saveRuleBtn.addEventListener('click', async () => {
   if (!pattern) return;
 
   if (editingRuleId) {
-    await updateCustomRule(editingRuleId, { name, pattern, flags, replacement });
+    const keptName = name === ruleDisplayName(editingRuleName) ? editingRuleName : name;
+    await updateCustomRule(editingRuleId, { name: keptName, pattern, flags, replacement });
     editingRuleId = null;
   } else {
     await addCustomRule({ name, pattern, flags, replacement, enabled: true, builtIn: false });
@@ -622,16 +663,26 @@ async function init(): Promise<void> {
   applyDecoyMode(!!settings.aliasMode);
 
   // Parallel renders
-  await Promise.all([renderRules(), renderHistory(), renderSites()]);
+  await Promise.all([renderRules(), renderHistory(), renderSites(), renderSiteStatus()]);
 }
 
 // ── Event Listeners ───────────────────────────────────────────────────────────
+
+// sidePanel.open() needs the click's user gesture, which an await would lose,
+// so the window is resolved before the click.
+let popupWindowId: number | undefined;
+chrome.windows.getCurrent().then((w) => { popupWindowId = w.id; }).catch(() => {});
+
+openComposerBtn.addEventListener('click', () => {
+  void openComposer(popupWindowId).finally(() => window.close());
+});
 
 toggle.addEventListener('change', async () => {
   const settings = await getSettings();
   settings.enabled = toggle.checked;
   applyEnabled(toggle.checked);
   await setSettings(settings);
+  await renderSiteStatus();
 });
 
 autoRedactToggle.addEventListener('change', async () => {
@@ -654,7 +705,7 @@ langSelect.addEventListener('change', async () => {
   await setSettings(settings);
   await loadTranslations();
   renderLabels();
-  await renderHistory();
+  await Promise.all([renderHistory(), renderRules(), renderSites(), renderTerms(), renderSiteStatus()]);
 });
 
 clearHistoryBtn.addEventListener('click', async () => {
@@ -663,7 +714,7 @@ clearHistoryBtn.addEventListener('click', async () => {
 });
 
 resetRulesBtn.addEventListener('click', async () => {
-  if (confirm('Are you sure you want to reset all built-in rules back to their default settings?')) {
+  if (confirm(translate('confirmResetRules'))) {
     await resetBuiltinRules();
     notifyContentScript();
     await renderRules();
@@ -738,18 +789,18 @@ async function renderSites(): Promise<void> {
     if (isDefault) {
       const badge = document.createElement('span');
       badge.className = 'site-default-badge';
-      badge.textContent = 'built-in';
+      badge.textContent = translate('badgeBuiltIn');
       item.appendChild(badge);
     }
 
     const del = document.createElement('button');
     del.className = 'site-del';
-    del.title = 'Remove site';
+    del.title = translate('removeSite');
     del.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
     del.addEventListener('click', async () => {
       await removeAllowedSite(origin);
       notifyContentScript('reloadSites');
-      await renderSites();
+      await Promise.all([renderSites(), renderSiteStatus()]);
     });
     item.appendChild(del);
 
@@ -775,8 +826,8 @@ addSiteBtn.addEventListener('click', async () => {
   siteUrlIn.value = '';
   const added = await addAllowedSite(origin);
   notifyContentScript('reloadSites');
-  await renderSites();
-  showSiteMsg(added ? `✓ ${origin.replace(/^https?:\/\//, '')} added!` : `Already in your list`, added ? 'success' : 'info');
+  await Promise.all([renderSites(), renderSiteStatus()]);
+  showSiteAddedMsg(origin, added);
 });
 
 siteUrlIn.addEventListener('keydown', (e) => {
@@ -789,32 +840,95 @@ addCurrentSiteBtn.addEventListener('click', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const url = tab?.url;
     if (!url) {
-      showSiteMsg('Could not get the current page URL.', 'error');
+      showSiteMsg(translate('siteNoUrl'), 'error');
       return;
     }
     const origin = new URL(url).origin;
     if (origin === 'null' || origin.startsWith('chrome')) {
-      showSiteMsg('This page cannot be added (browser internal page).', 'error');
+      showSiteMsg(translate('siteInternalPage'), 'error');
       return;
     }
     const added = await addAllowedSite(origin);
     notifyContentScript('reloadSites');
-    await renderSites();
-    showSiteMsg(
-      added ? `✓ ${origin.replace(/^https?:\/\//, '')} added!` : `Already in your list`,
-      added ? 'success' : 'info'
-    );
+    await Promise.all([renderSites(), renderSiteStatus()]);
+    showSiteAddedMsg(origin, added);
   } catch {
-    showSiteMsg('Could not read the current tab.', 'error');
+    showSiteMsg(translate('siteTabReadFailed'), 'error');
   }
 });
 
+function showSiteAddedMsg(origin: string, added: boolean): void {
+  showSiteMsg(
+    added ? `✓ ${translate('siteAdded', origin.replace(/^https?:\/\//, ''))}` : translate('siteAlreadyListed'),
+    added ? 'success' : 'info',
+  );
+}
+
 resetSitesBtn.addEventListener('click', async () => {
-  if (confirm('Reset protected sites back to the built-in AI platform defaults?')) {
+  if (confirm(translate('confirmResetSites'))) {
     await resetAllowedSites();
     notifyContentScript('reloadSites');
-    await renderSites();
+    await Promise.all([renderSites(), renderSiteStatus()]);
   }
+});
+
+// ── This-site status (Home tab) ───────────────────────────────────────────────
+//
+// The shield is opt-in per site, so the popup says whether it is on for the
+// tab you are looking at, and offers to add it when it is not.
+
+/** The active tab, when it is a page the shield can run on (http/https). */
+async function activeWebTab(): Promise<{ id: number; origin: string } | null> {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id === undefined || !tab.url) return null;
+    const url = new URL(tab.url);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    return { id: tab.id, origin: url.origin };
+  } catch {
+    return null;
+  }
+}
+
+/** Whether the tab's content script answers. It does not on a page that was
+ *  already open when the extension was installed or updated, until it reloads. */
+async function contentScriptAnswers(tabId: number): Promise<boolean> {
+  try {
+    const res = (await chrome.tabs.sendMessage(tabId, { action: 'getStatus' })) as StatusResponse | undefined;
+    return typeof res?.siteEnabled === 'boolean';
+  } catch {
+    return false;
+  }
+}
+
+/** Bumped per render so a slow earlier render cannot overwrite a newer one. */
+let siteStatusSeq = 0;
+
+async function renderSiteStatus(): Promise<void> {
+  const seq = ++siteStatusSeq;
+  const show = (text: string, kind: 'active' | 'inactive' | 'warn', canAdd = false): void => {
+    if (seq !== siteStatusSeq) return;
+    siteStatus.textContent = text;
+    siteStatus.className = `state state-${kind}`;
+    addThisSiteBtn.hidden = !canAdd;
+  };
+
+  const tab = await activeWebTab();
+  if (!tab) return show(translate('siteUnavailable'), 'inactive');
+  const host = tab.origin.replace(/^https?:\/\//, '');
+  const { allowedSites } = await getSiteSettings();
+  if (!allowedSites.includes(tab.origin)) return show(`${host} · ${translate('siteNotProtected')}`, 'warn', true);
+  if (!(await contentScriptAnswers(tab.id))) return show(`${host} · ${translate('siteReloadNeeded')}`, 'warn');
+  if (!toggle.checked) return show(`${host} · ${translate('statusPaused')}`, 'inactive');
+  show(`${host} · ${translate('siteProtected')}`, 'active');
+}
+
+addThisSiteBtn.addEventListener('click', async () => {
+  const tab = await activeWebTab();
+  if (!tab) return;
+  await addAllowedSite(tab.origin);
+  notifyContentScript('reloadSites');
+  await Promise.all([renderSites(), renderSiteStatus()]);
 });
 
 // ── Watchlist (imported terms file) ────────────────────────────────────────────
@@ -826,10 +940,10 @@ const termsList = document.getElementById('termsList') as HTMLDivElement;
 const termsEmpty = document.getElementById('termsEmpty') as HTMLDivElement;
 const termsMsg = document.getElementById('termsMsg') as HTMLDivElement;
 
-const TERM_ACTION_BADGE: Record<CustomTerm['action'], string> = {
-  redact: '⬛ redact',
-  mask: '🛡 mask',
-  decoy: '🎭 decoy',
+const TERM_ACTION_BADGE: Record<CustomTerm['action'], { icon: string; key: string }> = {
+  redact: { icon: '⬛', key: 'termRedact' },
+  mask: { icon: '🛡', key: 'termMask' },
+  decoy: { icon: '🎭', key: 'termDecoy' },
 };
 
 function showTermsMsg(text: string, kind: 'success' | 'error' | 'info'): void {
@@ -858,12 +972,13 @@ async function renderTerms(): Promise<void> {
     nameEl.appendChild(textSpan);
     const badge = document.createElement('span');
     badge.className = 'rule-badge';
-    badge.textContent = TERM_ACTION_BADGE[t.action];
+    const action = TERM_ACTION_BADGE[t.action];
+    badge.textContent = `${action.icon} ${translate(action.key)}`;
     nameEl.appendChild(badge);
 
     const desc = document.createElement('div');
     desc.className = 'rule-desc';
-    desc.textContent = t.replacement ? `→ ${t.replacement}` : '→ auto-generated';
+    desc.textContent = `→ ${t.replacement || translate('termAutoReplacement')}`;
 
     body.appendChild(nameEl);
     body.appendChild(desc);
@@ -873,7 +988,7 @@ async function renderTerms(): Promise<void> {
     const del = document.createElement('button');
     del.className = 'rule-del';
     del.textContent = '×';
-    del.title = 'Remove from watchlist';
+    del.title = translate('removeFromWatchlist');
     del.addEventListener('click', async () => {
       await deleteCustomTerm(t.id);
       await renderTerms();
@@ -894,7 +1009,7 @@ dlSampleBtn.addEventListener('click', () => {
   a.download = 'sether-watchlist.csv';
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  showTermsMsg('Sample downloaded — fill it in, then Import file.', 'info');
+  showTermsMsg(translate('termsSampleDownloaded'), 'info');
 });
 
 importTermsBtn.addEventListener('click', () => termsFileIn.click());
@@ -904,22 +1019,22 @@ termsFileIn.addEventListener('change', async () => {
   termsFileIn.value = '';
   if (!file) return;
   if (file.size > 512 * 1024) {
-    showTermsMsg('File too large (512 KB max).', 'error');
+    showTermsMsg(translate('termsFileTooLarge'), 'error');
     return;
   }
   try {
     const content = await file.text();
     const { terms, errors } = parseTermsFile(content);
     if (terms.length === 0) {
-      showTermsMsg(errors[0] ?? 'No terms found in the file.', 'error');
+      showTermsMsg(errors[0] ?? translate('termsNoneFound'), 'error');
       return;
     }
     await setCustomTerms(terms);
     await renderTerms();
-    const errNote = errors.length > 0 ? ` (${errors.length} line(s) skipped)` : '';
-    showTermsMsg(`✓ ${terms.length} term(s) imported${errNote}. Active on your protected sites now.`, 'success');
+    const errNote = errors.length > 0 ? ` ${translate('termsLinesSkipped', String(errors.length))}` : '';
+    showTermsMsg(`✓ ${translate('termsImported', String(terms.length))}${errNote}`, 'success');
   } catch {
-    showTermsMsg('Could not read that file.', 'error');
+    showTermsMsg(translate('termsReadFailed'), 'error');
   }
 });
 
