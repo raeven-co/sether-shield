@@ -24,7 +24,7 @@ import {
 import { AliasVault, suggestAliases } from '@raeven-co/sether/browser';
 import { flexPattern, containsReplacement, replaceWholeValue, restoreWithPairs } from './restore-utils.js';
 import { appendPrompt } from './composer-core.js';
-import { existingLabel, planLabels, straddlesAppliedLabel } from './labels.js';
+import { existingLabel, labelledItems, planLabels, straddlesAppliedLabel } from './labels.js';
 import type { InsertResponse } from './types.js';
 import {
   isSiteEnabled,
@@ -326,29 +326,55 @@ function nextRedactPlaceholder(): string {
 }
 
 /** A mask is shared by every value of the same shape ("j•••@g•••.com" for
- *  john@ and jane@). One that already stands for a different value would
- *  restore as that value, so this value gets its numbered label instead. */
-function uniqueMask(m: Match, mask: string, labels?: Map<string, string>): string {
-  const owner = replacementLog.get(mask)?.original;
-  if (owner === undefined || owner === m.value) return mask;
-  return (labels ?? labelPlan([m])).get(m.value) ?? mask;
+ *  john@ and jane@). One that already stands for a different value (in the
+ *  vault, or earlier in this `batch`) would restore as that value, so this
+ *  value gets its numbered label instead. */
+function uniqueMask(m: Match, mask: string, labels?: Map<string, string>, batch?: Map<string, string>): string {
+  const owner = replacementLog.get(mask)?.original ?? batch?.get(mask);
+  if (owner === undefined || owner === m.value) {
+    batch?.set(mask, m.value);
+    return mask;
+  }
+  return labels?.get(m.value) ?? labelPlan([m]).get(m.value) ?? mask;
+}
+
+/** The mask a watchlist "mask" term puts in for this match, else null. */
+function termMask(m: Match): string | null {
+  const term = termForType(m.type);
+  if (!term || (term.replacement && term.replacement !== m.value)) return null;
+  if (term.action === 'decoy' || term.action === 'redact') return null;
+  return maskValue(m.value, m.type);
 }
 
 /** What scrubbing would insert for this match under the current mode.
  *  Watchlist terms carry their own per-file action, which overrides the
  *  global label/decoy mode — that is the contract of the imported file.
- *  Pass `labels` (from labelPlan) when previewing or scrubbing several
- *  matches at once, so each value gets its own number. */
-function replacementFor(m: Match, labels?: Map<string, string>): string {
+ *  For several matches at once use planReplacements, so each value gets its
+ *  own number and the panel shows exactly what Scrub all inserts. */
+function replacementFor(m: Match, labels?: Map<string, string>, batch?: Map<string, string>): string {
   const term = termForType(m.type);
   if (term) {
     if (term.replacement && term.replacement !== m.value) return term.replacement;
     if (term.action === 'decoy') return decoyFor(m);
     if (term.action === 'redact') return redactPlaceholderFor(m.value);
-    return uniqueMask(m, maskValue(m.value, m.type), labels);
+    return uniqueMask(m, maskValue(m.value, m.type), labels, batch);
   }
   if (aliasMode) return decoyFor(m);
   return (labels ?? labelPlan([m])).get(m.value) ?? maskValue(m.value, m.type);
+}
+
+/** What each match becomes when scrubbed together, decided once in reading
+ *  order. The panel and Scrub all share it, so the preview is the result,
+ *  and only values that really take a label get a number. */
+function planReplacements(matches: readonly Match[], text: string): Map<Match, string> {
+  const ordered = [...matches].sort((a, b) => a.start - b.start);
+  const takesLabel = (m: Match): boolean => !termForType(m.type) && !aliasMode;
+  const labels = labelPlan(
+    labelledItems(ordered, takesLabel, termMask, (mask) => replacementLog.get(mask)?.original),
+    text,
+  );
+  const batch = new Map<string, string>();
+  return new Map(ordered.map((m) => [m, replacementFor(m, labels, batch)]));
 }
 
 /** Whether replacementFor(m) is a decoy rather than a mask or placeholder. */
@@ -968,14 +994,14 @@ function doScrub(): void {
   const matches = freshMatches(text);
   const activeMatches = matches.filter((m) => !dismissedKeys.has(matchKey(m)));
   if (activeMatches.length === 0) return;
-  const labels = labelPlan(activeMatches, text);
+  const planned = planReplacements(activeMatches, text);
 
   // Replace active matches from right to left to avoid index shifting
   const reversed = [...activeMatches].sort((a, b) => b.start - a.start);
 
   let successCount = 0;
   for (const m of reversed) {
-    const replacement = replacementFor(m, labels);
+    const replacement = planned.get(m) ?? replacementFor(m);
     if (replaceMatchInElement(el, m, replacement)) {
       recordReplacement(m.value, replacement, m.type, isDecoyReplacement(m));
       const source: 'paste' | 'typed' = isPastedMatch(el, m) ? 'paste' : 'typed';
@@ -1064,7 +1090,14 @@ function editorContaining(node: Node | null): HTMLElement | null {
  * right-click replacements restore exactly like any other.
  */
 function handleContextAction(mode: 'redact' | 'mask' | 'decoy', menuText: string): void {
-  if (!activated || !globalEnabled || !siteEnabled) return;
+  if (!activated || !siteEnabled) {
+    showSiteOffNotice(menuText);
+    return;
+  }
+  if (!globalEnabled) {
+    shieldUI?.toastText(msg('pausedMessage'));
+    return;
+  }
 
   const buildReplacement = (value: string): { replacement: string; type: string } => {
     const type = aliasTypeFor(value);
@@ -1154,6 +1187,48 @@ function handleContextAction(mode: 'redact' | 'mask' | 'decoy', menuText: string
   if (replaceMatchInElement(el, { type, value: fallbackValue, start: idx, end: idx + fallbackValue.length }, replacement)) {
     finish(el, fallbackValue, replacement, type);
   }
+}
+
+/** The note for a right-click action or the scan shortcut on a page Sether
+ *  is not protecting. The one thing drawn off-allowlist, and only in answer
+ *  to the user's own action: it reads nothing from the page. The button opens
+ *  the Composer, which works on any page, with the selected text. */
+function showSiteOffNotice(selection: string): void {
+  try {
+    document.getElementById('sether-shield-notice')?.remove();
+    const host = document.createElement('div');
+    host.id = 'sether-shield-notice';
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = `<style>
+      .n { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; max-width: 320px;
+           display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px;
+           background: #111827; color: #f9fafb; font: 13px/1.45 system-ui, sans-serif;
+           box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+      .row { display: flex; gap: 8px; justify-content: flex-end; }
+      button { font: 600 12px system-ui, sans-serif; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+      .open { background: #f97316; color: #fff; border: 0; }
+      .close { background: transparent; color: #d1d5db; border: 1px solid #374151; }
+    </style>
+    <div class="n" role="status" dir="auto"><span class="t"></span>
+      <div class="row"><button type="button" class="close"></button><button type="button" class="open"></button></div>
+    </div>`;
+    root.querySelector('.t')!.textContent = msg('siteOffNotice');
+    const open = root.querySelector<HTMLButtonElement>('.open')!;
+    const close = root.querySelector<HTMLButtonElement>('.close')!;
+    const text = selection.trim();
+    open.textContent = msg(text ? 'composerOpenSelection' : 'composerOpen');
+    close.textContent = msg('dismiss');
+    const remove = (): void => host.remove();
+    open.addEventListener('click', () => {
+      try {
+        chrome.runtime?.sendMessage({ action: 'openComposer', text });
+      } catch { /* extension reloaded underneath the page */ }
+      remove();
+    });
+    close.addEventListener('click', remove);
+    setTimeout(remove, 10_000);
+    (document.body ?? document.documentElement).append(host);
+  } catch { /* a page that refuses foreign nodes: nothing to show */ }
 }
 
 /** How many logged replacements are currently present in the editor text. */
@@ -1716,10 +1791,10 @@ class ShieldUI {
 
     let rowsHtml = '';
     const editorText = this.#activeEl ? getText(this.#activeEl) : '';
-    const labels = labelPlan(activeMatches, editorText);
+    const planned = planReplacements(activeMatches, editorText);
     activeMatches.forEach((m, idx) => {
       const category = categoryText(m.type);
-      const replacement = replacementFor(m, labels);
+      const replacement = planned.get(m) ?? replacementFor(m);
       const key = matchKey(m);
       const sourceBadge = m.source === 'paste'
         ? `<span class="src-badge paste">📋 ${escapeHtml(msg('badgePasted'))}</span>`
@@ -1832,7 +1907,7 @@ class ShieldUI {
           e.stopPropagation();
           const idx = parseInt(btn.getAttribute('data-idx') || '0', 10);
           const match = activeMatches[idx];
-          if (match) this.#accept(match, replacementFor(match, labels), isDecoyReplacement(match));
+          if (match) this.#accept(match, planned.get(match) ?? replacementFor(match), isDecoyReplacement(match));
         });
       });
 
@@ -2264,6 +2339,7 @@ function registerRuntimeListeners(): void {
       if (message.action === 'triggerScan') {
         // Off-allowlist there is nothing to scan; say so rather than lie.
         if (!activated) {
+          showSiteOffNotice('');
           sendResponse({ ok: false, reason: 'site-not-enabled' });
           return true;
         }
@@ -2284,8 +2360,9 @@ function registerRuntimeListeners(): void {
         void syncSiteState().then(() => sendResponse({ ok: true }));
       } else if (message.action === 'contextAction') {
         const mode = message.mode as 'redact' | 'mask' | 'decoy';
+        const acted = activated && siteEnabled && globalEnabled;
         handleContextAction(mode, String(message.selectionText ?? ''));
-        sendResponse({ ok: true });
+        sendResponse(acted ? { ok: true } : { ok: false, reason: activated ? 'paused' : 'site-not-enabled' });
       } else if (message.action === 'composerInsert') {
         // Off-allowlist the shield never touches the page, composer included.
         if (!activated) {

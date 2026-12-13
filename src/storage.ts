@@ -488,23 +488,42 @@ export async function setComposerDraft(text: string): Promise<void> {
   }
 }
 
-/** Read and clear the inbox. Empty string when nothing is waiting. */
-export async function takeComposerInbox(): Promise<string> {
+/** What the inbox holds: the text, and the window it was sent from. A plain
+ *  string (no window) is for whichever composer takes it first. */
+interface InboxEntry {
+  text: string;
+  windowId?: number;
+}
+
+function inboxEntry(raw: unknown): InboxEntry | null {
+  if (typeof raw === 'string') return raw ? { text: raw } : null;
+  const e = raw as Partial<InboxEntry> | null | undefined;
+  if (typeof e?.text !== 'string' || !e.text) return null;
+  return { text: e.text, windowId: typeof e.windowId === 'number' ? e.windowId : undefined };
+}
+
+/** Read and clear the inbox. Empty string when nothing is waiting. Text sent
+ *  from one window is left for the composer in that window: with a composer
+ *  open in two windows, a right-click must not land in both. */
+export async function takeComposerInbox(windowId?: number): Promise<string> {
   try {
     const area = chrome.storage?.session;
     if (!area) return '';
     const v = await area.get(INBOX_KEY);
-    const text = typeof v?.[INBOX_KEY] === 'string' ? v[INBOX_KEY] : '';
-    if (text) await area.remove(INBOX_KEY);
-    return text;
+    const entry = inboxEntry(v?.[INBOX_KEY]);
+    if (!entry) return '';
+    if (entry.windowId !== undefined && windowId !== undefined && entry.windowId !== windowId) return '';
+    await area.remove(INBOX_KEY);
+    return entry.text;
   } catch {
     return '';
   }
 }
 
-export async function putComposerInbox(text: string): Promise<void> {
+export async function putComposerInbox(text: string, windowId?: number): Promise<void> {
   try {
-    await chrome.storage?.session?.set({ [INBOX_KEY]: text });
+    const entry: InboxEntry = windowId === undefined ? { text } : { text, windowId };
+    await chrome.storage?.session?.set({ [INBOX_KEY]: entry });
   } catch {
     /* session area unavailable — the composer opens empty */
   }

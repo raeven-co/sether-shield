@@ -653,5 +653,71 @@
         "content": "$1"
       }
     }
+  },
+  "siteOffNotice": {
+    "message": "Sether Shield 在此网站上未开启。请通过工具栏图标添加此网站，或使用 Composer。"
+  },
+  "termsErrTooShort": {
+    "message": "第 $LINE$ 行：“$TERM$”太短（至少 2 个字符）。",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "TERM": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrTooLong": {
+    "message": "第 $LINE$ 行：词条过长（最多 200 个字符）。",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrAction": {
+    "message": "第 $LINE$ 行：未知操作“$ACTION$”（请使用 redact、mask 或 decoy），已改为 decoy。",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "ACTION": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrSameReplacement": {
+    "message": "第 $LINE$ 行：替换内容与词条相同，已忽略。",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrDuplicate": {
+    "message": "第 $LINE$ 行：“$TERM$”重复出现，以第一条为准。",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "TERM": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrJsonArray": {
+    "message": "JSON 文件必须是以 [ 开头的列表。"
+  },
+  "termsErrJsonEntry": {
+    "message": "第 $LINE$ 项：“term”缺失或无效。",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrInvalidFile": {
+    "message": "此文件不是有效的 CSV 或 JSON。请下载新的示例文件并以此为基础。"
   }
 }

@@ -29,8 +29,11 @@ import {
 
 import type { CustomRule, StatusResponse } from './types.js';
 import { isRegexSafe, categoryKey } from './detector.js';
-import { NO_TERMS_ERROR, parseTermsFile, sampleTermsFile, type CustomTerm } from './terms.js';
+import { parseTermsFile, sampleTermsFile, type CustomTerm } from './terms.js';
 import { openComposer } from './open-composer.js';
+
+/** Import problems that drop the line, as opposed to notes on a line that imported. */
+const SKIPPING_ISSUES = new Set(['termsErrTooShort', 'termsErrTooLong', 'termsErrDuplicate', 'termsErrJsonEntry']);
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -1028,15 +1031,19 @@ termsFileIn.addEventListener('change', async () => {
   }
   try {
     const content = await file.text();
-    const { terms, errors } = parseTermsFile(content);
+    const { terms, issues } = parseTermsFile(content);
+    const first = issues[0];
+    const firstText = first ? translate(first.key, ...first.params) : '';
     if (terms.length === 0) {
-      showTermsMsg(!errors[0] || errors[0] === NO_TERMS_ERROR ? translate('termsNoneFound') : errors[0], 'error');
+      showTermsMsg(firstText || translate('termsNoneFound'), 'error');
       return;
     }
     await setCustomTerms(terms);
     await renderTerms();
-    const errNote = errors.length > 0 ? ` ${translate('termsLinesSkipped', String(errors.length))}` : '';
-    showTermsMsg(`✓ ${translate('termsImported', String(terms.length))}${errNote}`, 'success');
+    // An unknown action or an ignored replacement still imports the line.
+    const skipped = issues.filter((i) => SKIPPING_ISSUES.has(i.key)).length;
+    const notes = [skipped > 0 ? translate('termsLinesSkipped', String(skipped)) : '', firstText].filter(Boolean);
+    showTermsMsg(`✓ ${[translate('termsImported', String(terms.length)), ...notes].join(' ')}`, 'success');
   } catch {
     showTermsMsg(translate('termsReadFailed'), 'error');
   }

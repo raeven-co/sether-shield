@@ -125,10 +125,33 @@ function parseBool(raw: string | undefined, fallback: boolean): boolean {
  *  translated text for it (termsNoneFound) instead of this English one. */
 export const NO_TERMS_ERROR = 'No terms found in the file. Fill in at least one row under the header.';
 
+/** One problem with an imported file, as a message key and its parameters,
+ *  so the popup can show it in the chosen language. */
+export interface TermIssue {
+  key: string;
+  params: string[];
+}
+
 export interface ParseResult {
   terms: CustomTerm[];
-  /** Human-readable problems for lines that were skipped. */
+  /** Human-readable problems for lines that were skipped (English). */
   errors: string[];
+  /** The same problems, in order, for translated display. */
+  issues: TermIssue[];
+}
+
+/** Collects each problem twice: English for logs and tests, a key for the UI. */
+function problems(): { errors: string[]; issues: TermIssue[]; add: (english: string, key: string, ...params: string[]) => void } {
+  const errors: string[] = [];
+  const issues: TermIssue[] = [];
+  return {
+    errors,
+    issues,
+    add: (english, key, ...params) => {
+      errors.push(english);
+      issues.push({ key, params });
+    },
+  };
 }
 
 let idCounter = 0;
@@ -147,7 +170,7 @@ export function parseTermsFile(content: string): ParseResult {
   if (trimmed.startsWith('[')) return parseJsonTerms(trimmed);
 
   const terms: CustomTerm[] = [];
-  const errors: string[] = [];
+  const { errors, issues, add } = problems();
   const seen = new Set<string>();
 
   const lines = trimmed.split(/\r\n|\r|\n/);
@@ -165,11 +188,11 @@ export function parseTermsFile(content: string): ParseResult {
     if (term.toLowerCase() === 'term' && (cols[1] ?? '').toLowerCase() === 'action') continue;
 
     if (term.length < 2) {
-      errors.push(`Line ${n + 1}: term "${term}" is too short (minimum 2 characters)`);
+      add(`Line ${n + 1}: term "${term}" is too short (minimum 2 characters)`, 'termsErrTooShort', String(n + 1), term);
       continue;
     }
     if (term.length > 200) {
-      errors.push(`Line ${n + 1}: term is too long (maximum 200 characters)`);
+      add(`Line ${n + 1}: term is too long (maximum 200 characters)`, 'termsErrTooLong', String(n + 1));
       continue;
     }
 
@@ -178,18 +201,18 @@ export function parseTermsFile(content: string): ParseResult {
       ? (actionRaw as TermAction)
       : 'decoy';
     if (actionRaw && action !== actionRaw) {
-      errors.push(`Line ${n + 1}: unknown action "${cols[1]}" (use redact, mask or decoy) — defaulted to decoy`);
+      add(`Line ${n + 1}: unknown action "${cols[1]}" (use redact, mask or decoy) — defaulted to decoy`, 'termsErrAction', String(n + 1), cols[1] ?? '');
     }
 
     const replacement = (cols[2] ?? '').trim() || undefined;
     if (replacement && replacement === term) {
-      errors.push(`Line ${n + 1}: replacement equals the term itself — ignored`);
+      add(`Line ${n + 1}: replacement equals the term itself — ignored`, 'termsErrSameReplacement', String(n + 1));
     }
 
     const matchCase = parseBool(cols[3], false);
     const dedupeKey = matchCase ? term : term.toLowerCase();
     if (seen.has(dedupeKey)) {
-      errors.push(`Line ${n + 1}: duplicate term "${term}" — first entry wins`);
+      add(`Line ${n + 1}: duplicate term "${term}" — first entry wins`, 'termsErrDuplicate', String(n + 1), term);
       continue;
     }
     seen.add(dedupeKey);
@@ -205,21 +228,24 @@ export function parseTermsFile(content: string): ParseResult {
     });
   }
 
-  if (terms.length === 0 && errors.length === 0) errors.push(NO_TERMS_ERROR);
-  return { terms, errors };
+  if (terms.length === 0 && errors.length === 0) add(NO_TERMS_ERROR, 'termsNoneFound');
+  return { terms, errors, issues };
 }
 
 function parseJsonTerms(content: string): ParseResult {
   const terms: CustomTerm[] = [];
-  const errors: string[] = [];
+  const { errors, issues, add } = problems();
   try {
     const raw = JSON.parse(content);
-    if (!Array.isArray(raw)) return { terms, errors: ['JSON watchlist must be an array'] };
+    if (!Array.isArray(raw)) {
+      add('JSON watchlist must be an array', 'termsErrJsonArray');
+      return { terms, errors, issues };
+    }
     const seen = new Set<string>();
     raw.forEach((entry, i) => {
       const term = typeof entry?.term === 'string' ? entry.term.trim() : '';
       if (term.length < 2 || term.length > 200) {
-        errors.push(`Entry ${i + 1}: missing or invalid "term"`);
+        add(`Entry ${i + 1}: missing or invalid "term"`, 'termsErrJsonEntry', String(i + 1));
         return;
       }
       const matchCase = entry.matchCase === true;
@@ -244,9 +270,9 @@ function parseJsonTerms(content: string): ParseResult {
       });
     });
   } catch {
-    errors.push('File is not valid CSV or JSON — download a fresh sample and start from that.');
+    add('File is not valid CSV or JSON — download a fresh sample and start from that.', 'termsErrInvalidFile');
   }
-  return { terms, errors };
+  return { terms, errors, issues };
 }
 
 // ── Detection ─────────────────────────────────────────────────────────────────

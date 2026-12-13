@@ -653,5 +653,71 @@
         "content": "$1"
       }
     }
+  },
+  "siteOffNotice": {
+    "message": "Sether Shield ist auf dieser Website aus. Fügen Sie sie über das Symbol in der Symbolleiste hinzu oder nutzen Sie den Composer."
+  },
+  "termsErrTooShort": {
+    "message": "Zeile $LINE$: „$TERM$“ ist zu kurz (mindestens 2 Zeichen).",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "TERM": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrTooLong": {
+    "message": "Zeile $LINE$: Der Begriff ist zu lang (höchstens 200 Zeichen).",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrAction": {
+    "message": "Zeile $LINE$: unbekannte Aktion „$ACTION$“ (redact, mask oder decoy verwenden), daher auf decoy gesetzt.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "ACTION": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrSameReplacement": {
+    "message": "Zeile $LINE$: Der Ersatz ist der Begriff selbst und wurde ignoriert.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrDuplicate": {
+    "message": "Zeile $LINE$: „$TERM$“ steht doppelt in der Liste. Der erste Eintrag zählt.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "TERM": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrJsonArray": {
+    "message": "Eine JSON-Datei muss eine Liste enthalten, die mit [ beginnt."
+  },
+  "termsErrJsonEntry": {
+    "message": "Eintrag $LINE$: „term“ fehlt oder ist ungültig.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrInvalidFile": {
+    "message": "Diese Datei ist kein gültiges CSV oder JSON. Laden Sie eine neue Vorlage herunter und beginnen Sie damit."
   }
 }

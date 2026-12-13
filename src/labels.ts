@@ -107,3 +107,31 @@ export function straddlesAppliedLabel(
   }
   return false;
 }
+
+/**
+ * The items that will carry a numbered label, in the order given: those that
+ * take one outright (plain detections in label mode) and watchlist masks that
+ * clash with a mask another value already holds, here or in the vault. Plan
+ * labels for these only, or a value that keeps its mask still uses up a
+ * number and the next one reads [Watchlist 2] with no [Watchlist 1].
+ *
+ * `termMask` gives the mask a watchlist "mask" term would insert, else null.
+ * `maskOwner` gives the original a mask already stands for in the vault.
+ */
+export function labelledItems<T extends { value: string }>(
+  items: readonly T[],
+  takesLabel: (item: T) => boolean,
+  termMask: (item: T) => string | null,
+  maskOwner: (mask: string) => string | undefined,
+): T[] {
+  const owners = new Map<string, string>();
+  return items.filter((item) => {
+    if (takesLabel(item)) return true;
+    const mask = termMask(item);
+    if (mask === null) return false;
+    const owner = maskOwner(mask) ?? owners.get(mask);
+    if (owner !== undefined && owner !== item.value) return true;
+    owners.set(mask, item.value);
+    return false;
+  });
+}

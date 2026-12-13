@@ -656,5 +656,71 @@
         "content": "$1"
       }
     }
+  },
+  "siteOffNotice": {
+    "message": "Sether Shield is off on this site. Add it from the toolbar icon, or use the Composer."
+  },
+  "termsErrTooShort": {
+    "message": "Line $LINE$: \"$TERM$\" is too short (2 characters minimum).",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "TERM": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrTooLong": {
+    "message": "Line $LINE$: the term is too long (200 characters maximum).",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrAction": {
+    "message": "Line $LINE$: unknown action \"$ACTION$\" (use redact, mask or decoy), so it was set to decoy.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "ACTION": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrSameReplacement": {
+    "message": "Line $LINE$: the replacement is the term itself, so it was ignored.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrDuplicate": {
+    "message": "Line $LINE$: \"$TERM$\" is listed twice. The first entry counts.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "TERM": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrJsonArray": {
+    "message": "A JSON file must hold a list, starting with [."
+  },
+  "termsErrJsonEntry": {
+    "message": "Entry $LINE$: \"term\" is missing or invalid.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrInvalidFile": {
+    "message": "This file is not valid CSV or JSON. Download a fresh sample and start from that."
   }
 }

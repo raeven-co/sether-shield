@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.6.3 - 2026-12-13
+
+Small fixes left over from the 0.6.2 review. No new permissions.
+
+### Fixed
+
+- **Right-click actions explain themselves where Sether is off.** On a site
+  that is not in your list, Redact, Mask and Decoy used to do nothing, with no
+  message. A short note now says Sether is off on this site, with a button
+  that opens the Composer holding the text you selected. The scan shortcut
+  says the same, and while Sether is paused the shield says it is paused.
+- With a Composer open in two windows, text sent with **Open in Sether
+  Composer** now lands only in the Composer of the window you right-clicked
+  in, not in both.
+- The right-click menu follows the language chosen in Sether, not only the
+  browser's language, and changes as soon as you pick another one.
+- Watchlist import problems ("Line 3: unknown action…") are shown in your
+  language. A partial import counts only the lines it really skipped (a line
+  whose action was unknown still imports, as a decoy) and names the first
+  problem.
+- When two watchlist values share a mask, the second one's label starts at
+  `[Watchlist 1]` instead of skipping to `[Watchlist 2]`, and the shield's
+  panel shows exactly what Scrub all puts in.
+
 ## 0.6.2 - 2026-12-12
 
 You can now get a reply's real values back after the reply notice has

@@ -653,5 +653,71 @@
         "content": "$1"
       }
     }
+  },
+  "siteOffNotice": {
+    "message": "Sether Shield está desactivado en este sitio. Añádelo desde el icono de la barra de herramientas o usa el Composer."
+  },
+  "termsErrTooShort": {
+    "message": "Línea $LINE$: «$TERM$» es demasiado corto (mínimo 2 caracteres).",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "TERM": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrTooLong": {
+    "message": "Línea $LINE$: el término es demasiado largo (máximo 200 caracteres).",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrAction": {
+    "message": "Línea $LINE$: acción desconocida «$ACTION$» (usa redact, mask o decoy); se usó decoy.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "ACTION": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrSameReplacement": {
+    "message": "Línea $LINE$: el reemplazo es el mismo término, así que se ignoró.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrDuplicate": {
+    "message": "Línea $LINE$: «$TERM$» aparece dos veces. Cuenta la primera entrada.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "TERM": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrJsonArray": {
+    "message": "Un archivo JSON debe contener una lista que empiece por [."
+  },
+  "termsErrJsonEntry": {
+    "message": "Entrada $LINE$: falta «term» o no es válido.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrInvalidFile": {
+    "message": "Este archivo no es un CSV ni un JSON válido. Descarga una muestra nueva y empieza desde ella."
   }
 }

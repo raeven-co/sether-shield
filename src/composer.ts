@@ -25,7 +25,7 @@ import {
 } from './detector.js';
 import { AliasVault } from '@raeven-co/sether/browser';
 import { containsReplacement, replaceWholeValue, restoreWithPairs } from './restore-utils.js';
-import { existingLabel, planLabels, straddlesAppliedLabel } from './labels.js';
+import { existingLabel, labelledItems, planLabels, straddlesAppliedLabel } from './labels.js';
 import { segmentsFor, applySwaps, appendPrompt, type Swap } from './composer-core.js';
 import {
   loadTranslations,
@@ -212,6 +212,14 @@ function plan(
   return { replacement: labels.get(m.value) ?? maskValue(m.value, m.type), decoy: false };
 }
 
+/** The mask a watchlist "mask" term puts in for this match, else null. */
+function termMask(m: Match): string | null {
+  const term = termForType(m.type);
+  if (!term || (term.replacement && term.replacement !== m.value)) return null;
+  if (term.action === 'decoy' || term.action === 'redact') return null;
+  return maskValue(m.value, m.type);
+}
+
 const keyOf = (m: Match): string => `${m.type}:${m.value}`;
 
 // ── Draft editing ─────────────────────────────────────────────────────────────
@@ -363,10 +371,14 @@ function findingsAreCurrent(): boolean {
 function render(): void {
   const text = draft.value;
   renderedText = text;
-  const fresh = detect(text).filter(
-    (m) => !isApplied(m.value) && !straddlesAppliedLabel(text, m, isApplied) && !dismissed.has(keyOf(m)),
+  const fresh = detect(text)
+    .filter((m) => !isApplied(m.value) && !straddlesAppliedLabel(text, m, isApplied) && !dismissed.has(keyOf(m)))
+    .sort((a, b) => a.start - b.start);
+  // Number only the values that will show a label (see labelledItems).
+  const labels = labelPlan(
+    labelledItems(fresh, (m) => !termForType(m.type) && !aliasMode, termMask, (mask) => vault.get(mask)?.original),
+    text,
   );
-  const labels = labelPlan(fresh, text);
   const masked = new Map<string, string>();
   findings = fresh.map((match) => ({ match, ...plan(match, labels, masked) }));
 
@@ -493,9 +505,12 @@ async function setMode(decoy: boolean): Promise<void> {
  *  Serialised: boot and the storage listener can both see the same message,
  *  and two overlapping read-then-clear passes would add it twice. */
 let inbox: Promise<void> = Promise.resolve();
+/** The window this composer lives in: text right-clicked in another window
+ *  is for the composer there. */
+let ownWindowId: number | undefined;
 function drainInbox(): Promise<void> {
   inbox = inbox.then(async () => {
-    const incoming = await takeComposerInbox();
+    const incoming = await takeComposerInbox(ownWindowId);
     if (incoming.trim()) writeDraft(appendPrompt(draft.value, incoming));
   });
   return inbox;
@@ -592,6 +607,10 @@ async function boot(): Promise<void> {
   try {
     insertBtn.hidden = (await chrome.tabs.getCurrent()) !== undefined;
   } catch { /* assume side panel */ }
+
+  try {
+    ownWindowId = (await chrome.windows.getCurrent()).id;
+  } catch { /* no windows API: take whatever arrives */ }
 
   wire();
   draft.value = await getComposerDraft();

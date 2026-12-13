@@ -14,7 +14,7 @@
 // This service worker makes ZERO network calls.
 // All detection runs in the content script; the service worker is a thin relay.
 
-import { putComposerInbox } from './storage.js';
+import { putComposerInbox, loadTranslations, translate } from './storage.js';
 import { openComposer } from './open-composer.js';
 
 // chrome.storage.session is invisible to content scripts until the trusted
@@ -35,51 +35,42 @@ const MENU_ACTIONS: Record<string, 'redact' | 'mask' | 'decoy'> = {
   'sether-mask': 'mask',
   'sether-decoy': 'decoy',
 };
+/** Each child item and its message key. */
+const MENU_TITLES: [id: string, key: string][] = [
+  ['sether-redact', 'ctxRedact'],
+  ['sether-mask', 'ctxMask'],
+  ['sether-decoy', 'ctxDecoy'],
+  [MENU_COMPOSER, 'composerOpenSelection'],
+];
 
-function buildMenus(): void {
-  // removeAll first: onInstalled AND worker restarts both call this; creating
-  // a duplicate id throws.
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({
-      id: MENU_PARENT,
-      title: 'Sether Shield',
-      contexts: ['selection'],
-    });
-    chrome.contextMenus.create({
-      id: 'sether-redact',
-      parentId: MENU_PARENT,
-      title: chrome.i18n.getMessage('ctxRedact') || 'Redact selection',
-      contexts: ['selection'],
-    });
-    chrome.contextMenus.create({
-      id: 'sether-mask',
-      parentId: MENU_PARENT,
-      title: chrome.i18n.getMessage('ctxMask') || 'Mask selection',
-      contexts: ['selection'],
-    });
-    chrome.contextMenus.create({
-      id: 'sether-decoy',
-      parentId: MENU_PARENT,
-      title: chrome.i18n.getMessage('ctxDecoy') || 'Swap for a decoy',
-      contexts: ['selection'],
-    });
-    chrome.contextMenus.create({
-      id: MENU_COMPOSER,
-      parentId: MENU_PARENT,
-      title: chrome.i18n.getMessage('composerOpenSelection') || 'Open in Sether Composer',
-      contexts: ['selection'],
-    });
-  });
+/** (Re)create the menu in the language chosen in Sether, not the browser's.
+ *  Serialised: install, startup and a language change can overlap, and a
+ *  duplicate id throws. */
+let menus: Promise<void> = Promise.resolve();
+function buildMenus(): Promise<void> {
+  menus = menus.then(async () => {
+    await loadTranslations();
+    await new Promise<void>((resolve) => chrome.contextMenus.removeAll(() => resolve()));
+    chrome.contextMenus.create({ id: MENU_PARENT, title: 'Sether Shield', contexts: ['selection'] });
+    for (const [id, key] of MENU_TITLES) {
+      chrome.contextMenus.create({ id, parentId: MENU_PARENT, title: translate(key), contexts: ['selection'] });
+    }
+  }).catch(() => {});
+  return menus;
 }
 
-chrome.runtime.onInstalled.addListener(buildMenus);
-chrome.runtime.onStartup.addListener(buildMenus);
+chrome.runtime.onInstalled.addListener(() => void buildMenus());
+chrome.runtime.onStartup.addListener(() => void buildMenus());
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.settings) return;
+  if (changes.settings.oldValue?.language !== changes.settings.newValue?.language) void buildMenus();
+});
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === MENU_COMPOSER) {
     // Open first: the gesture does not survive an await.
     void openComposer(tab?.windowId);
-    await putComposerInbox(info.selectionText ?? '');
+    await putComposerInbox(info.selectionText ?? '', tab?.windowId);
     return;
   }
   const mode = MENU_ACTIONS[String(info.menuItemId)];
@@ -121,6 +112,9 @@ chrome.runtime.onMessage.addListener((message, sender) => {
   if (sender.id !== chrome.runtime.id) return;
   if (message.action === 'openComposer') {
     void openComposer(sender.tab?.windowId);
+    // From the off-site notice: the right-clicked text goes along.
+    const text = typeof message.text === 'string' ? message.text.slice(0, 20_000) : '';
+    if (text.trim()) void putComposerInbox(text, sender.tab?.windowId);
     return;
   }
   if (message.action === 'updateBadge' && sender.tab?.id) {

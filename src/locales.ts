@@ -191,7 +191,16 @@ export const LOCALES: Record<string, Record<string, string>> = {
       "composerReplyTitle": "Restore a reply",
       "composerReplyHint": "Paste the AI's reply. Your labels and decoys turn back into the real values, on this page only.",
       "composerReplyPlaceholder": "Paste the reply here",
-      "composerReplyRestored": "$1 value(s) restored"
+      "composerReplyRestored": "$1 value(s) restored",
+      "siteOffNotice": "Sether Shield is off on this site. Add it from the toolbar icon, or use the Composer.",
+      "termsErrTooShort": "Line $1: \"$2\" is too short (2 characters minimum).",
+      "termsErrTooLong": "Line $1: the term is too long (200 characters maximum).",
+      "termsErrAction": "Line $1: unknown action \"$2\" (use redact, mask or decoy), so it was set to decoy.",
+      "termsErrSameReplacement": "Line $1: the replacement is the term itself, so it was ignored.",
+      "termsErrDuplicate": "Line $1: \"$2\" is listed twice. The first entry counts.",
+      "termsErrJsonArray": "A JSON file must hold a list, starting with [.",
+      "termsErrJsonEntry": "Entry $1: \"term\" is missing or invalid.",
+      "termsErrInvalidFile": "This file is not valid CSV or JSON. Download a fresh sample and start from that."
     },
     "ar": {
       "extName": "Sether Shield — حماية البيانات للدردشة مع الذكاء الاصطناعي",
@@ -383,7 +392,16 @@ export const LOCALES: Record<string, Record<string, string>> = {
       "composerReplyTitle": "استعادة رد",
       "composerReplyHint": "الصق رد الذكاء الاصطناعي. تعود تسمياتك وبياناتك التمويهية إلى القيم الحقيقية، في هذه الصفحة فقط.",
       "composerReplyPlaceholder": "الصق الرد هنا",
-      "composerReplyRestored": "تمت استعادة $1 قيمة"
+      "composerReplyRestored": "تمت استعادة $1 قيمة",
+      "siteOffNotice": "Sether Shield متوقف على هذا الموقع. أضِفه من أيقونة شريط الأدوات، أو استخدم Composer.",
+      "termsErrTooShort": "السطر $1: «$2» قصير جدًا (حرفان على الأقل).",
+      "termsErrTooLong": "السطر $1: المصطلح طويل جدًا (200 حرف كحد أقصى).",
+      "termsErrAction": "السطر $1: إجراء غير معروف «$2» (استخدم redact أو mask أو decoy)، لذا تم تعيينه إلى decoy.",
+      "termsErrSameReplacement": "السطر $1: البديل هو المصطلح نفسه، لذا تم تجاهله.",
+      "termsErrDuplicate": "السطر $1: «$2» مدرج مرتين. يُعتمد الإدخال الأول.",
+      "termsErrJsonArray": "يجب أن يحتوي ملف JSON على قائمة تبدأ بـ [.",
+      "termsErrJsonEntry": "الإدخال $1: الحقل «term» مفقود أو غير صالح.",
+      "termsErrInvalidFile": "هذا الملف ليس CSV أو JSON صالحًا. نزّل نموذجًا جديدًا وابدأ منه."
     },
     "de": {
       "extName": "Sether Shield — PII-Schutz für KI-Chat",
@@ -575,7 +593,16 @@ export const LOCALES: Record<string, Record<string, string>> = {
       "composerReplyTitle": "Antwort wiederherstellen",
       "composerReplyHint": "Fügen Sie die Antwort der KI ein. Ihre Platzhalter und Köder werden wieder zu den echten Werten, nur auf dieser Seite.",
       "composerReplyPlaceholder": "Antwort hier einfügen",
-      "composerReplyRestored": "$1 Wert(e) wiederhergestellt"
+      "composerReplyRestored": "$1 Wert(e) wiederhergestellt",
+      "siteOffNotice": "Sether Shield ist auf dieser Website aus. Fügen Sie sie über das Symbol in der Symbolleiste hinzu oder nutzen Sie den Composer.",
+      "termsErrTooShort": "Zeile $1: „$2“ ist zu kurz (mindestens 2 Zeichen).",
+      "termsErrTooLong": "Zeile $1: Der Begriff ist zu lang (höchstens 200 Zeichen).",
+      "termsErrAction": "Zeile $1: unbekannte Aktion „$2“ (redact, mask oder decoy verwenden), daher auf decoy gesetzt.",
+      "termsErrSameReplacement": "Zeile $1: Der Ersatz ist der Begriff selbst und wurde ignoriert.",
+      "termsErrDuplicate": "Zeile $1: „$2“ steht doppelt in der Liste. Der erste Eintrag zählt.",
+      "termsErrJsonArray": "Eine JSON-Datei muss eine Liste enthalten, die mit [ beginnt.",
+      "termsErrJsonEntry": "Eintrag $1: „term“ fehlt oder ist ungültig.",
+      "termsErrInvalidFile": "Diese Datei ist kein gültiges CSV oder JSON. Laden Sie eine neue Vorlage herunter und beginnen Sie damit."
     },
     "es": {
       "extName": "Sether Shield — Protección de datos para IA",
@@ -767,7 +794,16 @@ export const LOCALES: Record<string, Record<string, string>> = {
       "composerReplyTitle": "Restaurar una respuesta",
       "composerReplyHint": "Pega la respuesta de la IA. Tus etiquetas y señuelos vuelven a ser los valores reales, solo en esta página.",
       "composerReplyPlaceholder": "Pega la respuesta aquí",
-      "composerReplyRestored": "$1 valor(es) restaurado(s)"
+      "composerReplyRestored": "$1 valor(es) restaurado(s)",
+      "siteOffNotice": "Sether Shield está desactivado en este sitio. Añádelo desde el icono de la barra de herramientas o usa el Composer.",
+      "termsErrTooShort": "Línea $1: «$2» es demasiado corto (mínimo 2 caracteres).",
+      "termsErrTooLong": "Línea $1: el término es demasiado largo (máximo 200 caracteres).",
+      "termsErrAction": "Línea $1: acción desconocida «$2» (usa redact, mask o decoy); se usó decoy.",
+      "termsErrSameReplacement": "Línea $1: el reemplazo es el mismo término, así que se ignoró.",
+      "termsErrDuplicate": "Línea $1: «$2» aparece dos veces. Cuenta la primera entrada.",
+      "termsErrJsonArray": "Un archivo JSON debe contener una lista que empiece por [.",
+      "termsErrJsonEntry": "Entrada $1: falta «term» o no es válido.",
+      "termsErrInvalidFile": "Este archivo no es un CSV ni un JSON válido. Descarga una muestra nueva y empieza desde ella."
     },
     "fr": {
       "extName": "Sether Shield — Protection des données pour IA",
@@ -959,7 +995,16 @@ export const LOCALES: Record<string, Record<string, string>> = {
       "composerReplyTitle": "Restaurer une réponse",
       "composerReplyHint": "Collez la réponse de l'IA. Vos étiquettes et leurres redeviennent les vraies valeurs, sur cette page uniquement.",
       "composerReplyPlaceholder": "Collez la réponse ici",
-      "composerReplyRestored": "$1 valeur(s) restaurée(s)"
+      "composerReplyRestored": "$1 valeur(s) restaurée(s)",
+      "siteOffNotice": "Sether Shield est désactivé sur ce site. Ajoutez-le depuis l'icône de la barre d'outils, ou utilisez le Composer.",
+      "termsErrTooShort": "Ligne $1 : « $2 » est trop court (2 caractères minimum).",
+      "termsErrTooLong": "Ligne $1 : le terme est trop long (200 caractères maximum).",
+      "termsErrAction": "Ligne $1 : action inconnue « $2 » (utilisez redact, mask ou decoy), remplacée par decoy.",
+      "termsErrSameReplacement": "Ligne $1 : le remplacement est identique au terme, il a été ignoré.",
+      "termsErrDuplicate": "Ligne $1 : « $2 » figure deux fois. La première entrée compte.",
+      "termsErrJsonArray": "Un fichier JSON doit contenir une liste, commençant par [.",
+      "termsErrJsonEntry": "Entrée $1 : « term » est manquant ou invalide.",
+      "termsErrInvalidFile": "Ce fichier n'est ni un CSV ni un JSON valide. Téléchargez un nouvel exemple et partez de celui-ci."
     },
     "pt": {
       "extName": "Sether Shield — Proteção de dados para IA",
@@ -1151,7 +1196,16 @@ export const LOCALES: Record<string, Record<string, string>> = {
       "composerReplyTitle": "Restaurar uma resposta",
       "composerReplyHint": "Cole a resposta da IA. Seus rótulos e iscas voltam a ser os valores reais, só nesta página.",
       "composerReplyPlaceholder": "Cole a resposta aqui",
-      "composerReplyRestored": "$1 valor(es) restaurado(s)"
+      "composerReplyRestored": "$1 valor(es) restaurado(s)",
+      "siteOffNotice": "O Sether Shield está desativado neste site. Adicione-o pelo ícone da barra de ferramentas ou use o Composer.",
+      "termsErrTooShort": "Linha $1: \"$2\" é curto demais (mínimo de 2 caracteres).",
+      "termsErrTooLong": "Linha $1: o termo é longo demais (máximo de 200 caracteres).",
+      "termsErrAction": "Linha $1: ação desconhecida \"$2\" (use redact, mask ou decoy); foi definida como decoy.",
+      "termsErrSameReplacement": "Linha $1: a substituição é o próprio termo, por isso foi ignorada.",
+      "termsErrDuplicate": "Linha $1: \"$2\" aparece duas vezes. Vale a primeira entrada.",
+      "termsErrJsonArray": "Um arquivo JSON deve conter uma lista que comece com [.",
+      "termsErrJsonEntry": "Entrada $1: \"term\" está ausente ou é inválido.",
+      "termsErrInvalidFile": "Este arquivo não é um CSV nem um JSON válido. Baixe um novo exemplo e comece por ele."
     },
     "zh_CN": {
       "extName": "Sether Shield — AI 聊天隐私保护",
@@ -1343,6 +1397,15 @@ export const LOCALES: Record<string, Record<string, string>> = {
       "composerReplyTitle": "还原回复",
       "composerReplyHint": "粘贴 AI 的回复。您的标签和诱饵会还原为真实值，仅在此页面显示。",
       "composerReplyPlaceholder": "在此粘贴回复",
-      "composerReplyRestored": "已还原 $1 个值"
+      "composerReplyRestored": "已还原 $1 个值",
+      "siteOffNotice": "Sether Shield 在此网站上未开启。请通过工具栏图标添加此网站，或使用 Composer。",
+      "termsErrTooShort": "第 $1 行：“$2”太短（至少 2 个字符）。",
+      "termsErrTooLong": "第 $1 行：词条过长（最多 200 个字符）。",
+      "termsErrAction": "第 $1 行：未知操作“$2”（请使用 redact、mask 或 decoy），已改为 decoy。",
+      "termsErrSameReplacement": "第 $1 行：替换内容与词条相同，已忽略。",
+      "termsErrDuplicate": "第 $1 行：“$2”重复出现，以第一条为准。",
+      "termsErrJsonArray": "JSON 文件必须是以 [ 开头的列表。",
+      "termsErrJsonEntry": "第 $1 项：“term”缺失或无效。",
+      "termsErrInvalidFile": "此文件不是有效的 CSV 或 JSON。请下载新的示例文件并以此为基础。"
     }
   };

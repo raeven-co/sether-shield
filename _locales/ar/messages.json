@@ -653,5 +653,71 @@
         "content": "$1"
       }
     }
+  },
+  "siteOffNotice": {
+    "message": "Sether Shield متوقف على هذا الموقع. أضِفه من أيقونة شريط الأدوات، أو استخدم Composer."
+  },
+  "termsErrTooShort": {
+    "message": "السطر $LINE$: «$TERM$» قصير جدًا (حرفان على الأقل).",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "TERM": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrTooLong": {
+    "message": "السطر $LINE$: المصطلح طويل جدًا (200 حرف كحد أقصى).",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrAction": {
+    "message": "السطر $LINE$: إجراء غير معروف «$ACTION$» (استخدم redact أو mask أو decoy)، لذا تم تعيينه إلى decoy.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "ACTION": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrSameReplacement": {
+    "message": "السطر $LINE$: البديل هو المصطلح نفسه، لذا تم تجاهله.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrDuplicate": {
+    "message": "السطر $LINE$: «$TERM$» مدرج مرتين. يُعتمد الإدخال الأول.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      },
+      "TERM": {
+        "content": "$2"
+      }
+    }
+  },
+  "termsErrJsonArray": {
+    "message": "يجب أن يحتوي ملف JSON على قائمة تبدأ بـ [."
+  },
+  "termsErrJsonEntry": {
+    "message": "الإدخال $LINE$: الحقل «term» مفقود أو غير صالح.",
+    "placeholders": {
+      "LINE": {
+        "content": "$1"
+      }
+    }
+  },
+  "termsErrInvalidFile": {
+    "message": "هذا الملف ليس CSV أو JSON صالحًا. نزّل نموذجًا جديدًا وابدأ منه."
   }
 }
