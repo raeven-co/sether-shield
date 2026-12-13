@@ -25,6 +25,7 @@ import { AliasVault, suggestAliases } from '@raeven-co/sether/browser';
 import { flexPattern, containsReplacement, replaceWholeValue, restoreWithPairs } from './restore-utils.js';
 import { appendPrompt } from './composer-core.js';
 import { existingLabel, labelledItems, planLabels, straddlesAppliedLabel } from './labels.js';
+import { FileGate, type Hold } from './file-gate.js';
 import type { InsertResponse } from './types.js';
 import {
   isSiteEnabled,
@@ -146,6 +147,9 @@ function categoryText(type: string): string {
 let globalEnabled = true;
 let siteEnabled = true;
 let autoRedactEnabled = false;
+/** "Check images and files" (beta, off by default): hold files on their way into a chat. */
+let checkFilesEnabled = false;
+let fileGate: FileGate | null = null;
 let currentMatches: Match[] = [];
 
 /** Replacement strategy: false = mask ("e•••@g•••.com"), true = decoy mode. */
@@ -835,6 +839,8 @@ function teardown(): void {
     }
     document.removeEventListener('keydown', onKeydown, true);
     document.removeEventListener('click', onClickCapture, true);
+    fileGate?.detach();
+    fileGate = null;
     responseGuardObserver?.disconnect();
     responseGuardObserver = undefined;
 
@@ -1491,6 +1497,9 @@ class ShieldUI {
   #replyChoices: ReplyChoice[] = [];
   #taughtRestoreLater = false;
   #lastRestorable = 0;
+  /** A file held on its way into the chat; the panel shows it until settled. */
+  #fileHold: Hold | null = null;
+  #replyAvailable = false;
 
   constructor() {
     this.#host = document.createElement('div');
@@ -1674,9 +1683,11 @@ class ShieldUI {
   }
 
   setReplyAvailable(available: boolean): void {
-    const show = this.#enabled && available;
+    this.#replyAvailable = available;
+    // A held file outranks a reply: it is waiting on the user right now.
+    const show = this.#enabled && (available || this.#fileHold !== null);
     // Text refreshed on every call: the language can change while the page is open.
-    const title = msg('composerReplyTitle');
+    const title = msg(this.#fileHold ? 'fileCheckHeld' : 'composerReplyTitle');
     if (this.#replyHint.textContent !== title) this.#replyHint.textContent = title;
     this.#replyHint.hidden = !show;
     const label = show ? `Sether Shield · ${title}` : 'Sether Shield';
@@ -1784,6 +1795,10 @@ class ShieldUI {
   }
 
   #renderPanel(found: Match[]): void {
+    if (this.#fileHold) {
+      this.#renderFileCard(this.#fileHold);
+      return;
+    }
     const activeMatches = found.filter((m) => !dismissedKeys.has(matchKey(m)));
 
     const listEl = this.#panel.querySelector('.list');
@@ -1966,6 +1981,72 @@ class ShieldUI {
 
 
   /** F3: Show an in-panel response guard prompt. */
+  /** Show a held file (null: the hold is settled). Opens the panel. */
+  showFileCheck(hold: Hold | null): void {
+    const had = this.#fileHold !== null;
+    this.#fileHold = hold;
+    this.setReplyAvailable(this.#replyAvailable);
+    if (!hold) {
+      if (had && this.#open) this.#close();
+      return;
+    }
+    if (!this.#open) this.#toggle();
+    else this.#renderFileCard(hold);
+  }
+
+  #renderFileCard(hold: Hold): void {
+    const checking = hold.files.some((h) => h.status === 'checking');
+    const flagged = hold.files.some((h) => h.status === 'flagged');
+    const title = checking ? 'fileCheckTitle' : flagged ? 'fileCheckFoundTitle' : 'fileCheckUnreadableTitle';
+    const rows = hold.files.map((h) => {
+      const state =
+        h.status === 'checking' ? msg('fileReading', h.file.name)
+        : h.status === 'flagged' ? msg('fileCheckFileFound', String(h.findings.length))
+        : h.status === 'clean' ? msg('fileCheckFileClean')
+        : h.status === 'unreadable' ? msg('fileCheckFileUnreadable')
+        : msg('fileCheckFileSkipped');
+      const finds = h.findings.slice(0, 6).map((f) => {
+        const value = f.value.length > 40 ? `${f.value.slice(0, 39)}…` : f.value;
+        return `<span class="fc-find">${escapeHtml(categoryText(f.type))}: ${escapeHtml(value)}</span>`;
+      }).join('');
+      return `
+        <li class="match-row">
+          <div class="match-info">
+            <div class="match-meta"><span class="match-dot${h.status === 'flagged' ? '' : ' decoy-dot'}"></span><span class="match-cat fc-name">${escapeHtml(h.file.name)}</span></div>
+            <div class="fc-state${checking && h.status === 'checking' ? ' busy' : ''}">${escapeHtml(state)}</div>
+            ${finds ? `<div class="fc-finds">${finds}</div>` : ''}
+          </div>
+        </li>`;
+    }).join('');
+    const buttons = checking
+      ? `<button class="fc-send restore" type="button">${escapeHtml(msg('fileCheckSendNow'))}</button>
+         <button class="fc-remove restore" type="button">${escapeHtml(msg('fileCheckRemove'))}</button>`
+      : `${flagged ? `<button class="fc-composer scrub" type="button">${escapeHtml(msg('fileCheckOpenComposer'))}</button>` : ''}
+         <button class="fc-send restore" type="button">${escapeHtml(msg('fileCheckSendAnyway'))}</button>
+         <button class="fc-remove restore" type="button">${escapeHtml(msg('fileCheckRemove'))}</button>`;
+    this.#panel.innerHTML = `
+      <div class="hd fc-hd">🛡 ${escapeHtml(msg(title))}</div>
+      <p class="muted">${escapeHtml(msg(checking ? 'fileCheckIntro' : flagged ? 'fileCheckFoundIntro' : 'fileCheckUnreadableIntro'))}</p>
+      <ul class="list">${rows}</ul>
+      ${buttons}
+      ${getFooter()}`;
+    this.#panel.querySelector('.fc-send')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileGate?.sendAnyway();
+    });
+    this.#panel.querySelector('.fc-remove')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileGate?.remove();
+    });
+    this.#panel.querySelector('.fc-composer')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!fileGate?.cleanInComposer()) return;
+      try {
+        chrome.runtime?.sendMessage({ action: 'cleanInComposer' });
+      } catch { /* extension reloaded underneath the page */ }
+    });
+  }
+
   showResponseGuard(
     echoed: Match[],
     detected: Match[],
@@ -2238,6 +2319,17 @@ function activate(): void {
   shieldUI = new ShieldUI();
   shieldUI.setEnabled(globalEnabled);
 
+  // Images and documents on their way into the chat (beta, see file-gate.ts).
+  fileGate = new FileGate({
+    enabled: () => activated && globalEnabled && siteEnabled && checkFilesEnabled,
+    detect: (text) => freshMatches(text).filter((m) => !dismissedKeys.has(matchKey(m))),
+    render: (hold) => shieldUI?.showFileCheck(hold),
+    toast: (text) => shieldUI?.toastText(text),
+    t: msg,
+    editor: () => activeEditor(),
+  });
+  fileGate.attach();
+
   // F1: Paste tracking (capture-phase, fires before input event)
   onPasteHandler = (e: ClipboardEvent) => onPaste(e);
   document.addEventListener('paste', onPasteHandler, true);
@@ -2306,6 +2398,7 @@ function registerRuntimeListeners(): void {
       if (changes.settings) {
         globalEnabled = changes.settings.newValue?.enabled ?? true;
         autoRedactEnabled = changes.settings.newValue?.autoRedact ?? false;
+        checkFilesEnabled = changes.settings.newValue?.checkFiles ?? false;
         aliasMode = changes.settings.newValue?.aliasMode ?? false;
         if (!autoRedactEnabled && autoRedactTimeoutId) {
           clearTimeout(autoRedactTimeoutId);
@@ -2363,6 +2456,22 @@ function registerRuntimeListeners(): void {
         const acted = activated && siteEnabled && globalEnabled;
         handleContextAction(mode, String(message.selectionText ?? ''));
         sendResponse(acted ? { ok: true } : { ok: false, reason: activated ? 'paused' : 'site-not-enabled' });
+      } else if (message.action === 'takeHeldFile') {
+        // The Composer asks for the file the user chose to clean there.
+        void (fileGate?.takeForComposer() ?? Promise.resolve(null)).then((file) => sendResponse(file ?? { ok: false }));
+      } else if (message.action === 'composerInsertFile') {
+        // Off-allowlist the shield never touches the page, composer included.
+        if (!activated || !fileGate) {
+          sendResponse({ ok: false, reason: 'site-not-enabled' });
+          return true;
+        }
+        try {
+          const bytes = Uint8Array.from(atob(String(message.data ?? '')), (c) => c.charCodeAt(0));
+          const file = new File([bytes], String(message.name ?? 'file'), { type: String(message.type ?? '') });
+          sendResponse(fileGate.insert(file) ? { ok: true } : { ok: false, reason: 'no-editor' });
+        } catch {
+          sendResponse({ ok: false, reason: 'no-editor' });
+        }
       } else if (message.action === 'composerInsert') {
         // Off-allowlist the shield never touches the page, composer included.
         if (!activated) {
@@ -2408,6 +2517,8 @@ async function boot(): Promise<void> {
         (v?.settings as { autoRedact?: boolean } | undefined)?.autoRedact ?? false;
       aliasMode =
         (v?.settings as { aliasMode?: boolean } | undefined)?.aliasMode ?? false;
+      checkFilesEnabled =
+        (v?.settings as { checkFiles?: boolean } | undefined)?.checkFiles ?? false;
     } catch {
       /* storage unavailable — run with defaults */
     }
@@ -2463,6 +2574,13 @@ const SHIELD_CSS = `
 
   .hd { font-weight: 700; font-size: 14px; margin-bottom: 12px; color: #111827; }
   .rg-hd { color: #dc2626; }
+  .fc-hd { color: #b45309; }
+  .match-cat.fc-name { text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+  .fc-state { font-size: 11px; color: #4b5563; margin-top: 2px; }
+  .fc-state.busy::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border: 2px solid #f97316; border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: fc-spin .8s linear infinite; }
+  @keyframes fc-spin { to { transform: rotate(360deg); } }
+  .fc-finds { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .fc-find { font: 600 10px ui-monospace, Menlo, monospace; background: #fef2f2; color: #b91c1c; border-radius: 4px; padding: 1px 5px; }
   .muted { color: #6b7280; font-size: 13px; line-height: 1.5; margin: 0 0 10px; }
   
   .list { list-style: none; margin: 0 0 14px; padding: 0; max-height: 240px; overflow-y: auto; }

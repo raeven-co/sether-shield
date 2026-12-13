@@ -468,6 +468,10 @@ export async function saveSessionVault(entries: ReadonlyMap<string, SessionVault
 // The inbox carries text sent from a page (right-click → Open in composer)
 // into the composer, which takes it and clears it.
 
+/** A file held on a page for the Composer: { tabId, windowId, at }. The file
+ *  itself stays in that tab; the Composer asks the tab for it. */
+export const FILE_PENDING_KEY = 'composerFilePending';
+
 const DRAFT_KEY = 'composerDraft';
 export const INBOX_KEY = 'composerInbox';
 

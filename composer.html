@@ -541,6 +541,209 @@
       font-weight: 600;
     }
 
+    .prompt-view {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prompt-view[hidden] {
+      display: none;
+    }
+
+    /* ── Files: attach row and the file view ── */
+    .attach-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #attachBtn {
+      color: var(--accent-orange);
+      font-weight: 700;
+    }
+
+    #attachBtn::before {
+      content: '📎 ';
+    }
+
+    .attach-row .hint {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .drop-target .editor {
+      border-color: #f97316;
+      border-style: dashed;
+    }
+
+    .file-view[hidden] {
+      display: none;
+    }
+
+    .file-view {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .file-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .file-back::before {
+      content: '← ';
+    }
+
+    [dir="rtl"] .file-back::before {
+      content: '→ ';
+    }
+
+    .file-name {
+      font-size: 12px;
+      font-weight: 700;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .file-status {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .file-status.ok {
+      color: var(--success-color);
+    }
+
+    .file-status.warn {
+      color: var(--danger);
+    }
+
+    .file-view.busy .file-status::before {
+      content: '';
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      margin-inline-end: 6px;
+      border: 2px solid #f97316;
+      border-right-color: transparent;
+      border-radius: 50%;
+      vertical-align: -1px;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .file-pages {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sheet {
+      position: relative;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .sheet canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .marks {
+      position: absolute;
+      inset: 0;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .marks .w,
+    .marks .cover,
+    .marks .drag {
+      position: absolute;
+      border-radius: 2px;
+    }
+
+    .marks .w {
+      cursor: pointer;
+    }
+
+    .marks .w:hover {
+      outline: 2px dashed #f97316;
+      background: rgba(249, 115, 22, .14);
+    }
+
+    .marks .cover {
+      cursor: pointer;
+      outline: 1px solid rgba(109, 40, 217, .35);
+    }
+
+    .marks .cover:hover,
+    .marks .cover.hot {
+      outline: 2px solid #6d28d9;
+      background: rgba(109, 40, 217, .12);
+    }
+
+    .marks .drag {
+      border: 2px dashed #f97316;
+      background: rgba(249, 115, 22, .15);
+    }
+
+    /* Values (phones, emails, cards, labels) read left to right whatever the
+       UI language: in the Arabic layout "+234 801 234 5678" came out reversed. */
+    .match-orig,
+    .match-masked {
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    /* Every cover stays in view: the list is the review, not a side panel. */
+    .file-regions {
+      max-height: none;
+    }
+
+    .region-row .match-preview {
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .region-row select,
+    .region-row input {
+      font: 600 11px var(--mono);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 3px 6px;
+      background: #fff;
+      color: var(--text-main);
+      min-width: 0;
+    }
+
+    .region-row input {
+      flex: 1 1 120px;
+    }
+
+    .page-tag {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-inline-start: 6px;
+    }
+
     .foot a:hover {
       text-decoration: underline;
     }
@@ -563,6 +766,7 @@
         <button class="mode-btn" type="button" role="radio" aria-checked="false" data-mode="decoy" id="decoyModeBtn">Decoy</button>
       </div>
 
+      <div id="promptView" class="prompt-view">
       <div class="editor">
         <!-- dir="auto" on both layers: the text sets its own direction (an English
              prompt in the Arabic UI stays left to right) and the highlights stay aligned. -->
@@ -580,10 +784,37 @@
       <button class="btn-primary" type="button" id="protectBtn" hidden></button>
       <button class="btn" type="button" id="restoreBtn" hidden></button>
 
+      <div class="attach-row">
+        <button class="link-btn" type="button" id="attachBtn" data-i18n="fileAttach">Add an image or document</button>
+        <span class="hint" data-i18n="fileAttachHint">Screenshots, photos, PDF, Word, Excel, PowerPoint or text. Read on this device.</span>
+        <input type="file" id="fileIn" hidden
+          accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.tsv,.json,.log,.xml,.yaml,.yml,.html,.eml" />
+      </div>
+
       <div class="send-row">
         <button class="btn-dark" type="button" id="copyBtn" data-i18n="composerCopy">Copy safe prompt</button>
         <button class="btn-dark secondary" type="button" id="insertBtn" data-i18n="composerInsert">Add to chat box</button>
       </div>
+      </div>
+
+      <section class="file-view" id="fileView" hidden aria-label="File">
+        <div class="file-head">
+          <button class="link-btn file-back" type="button" data-i18n="fileBack">Back to prompt</button>
+          <span class="file-name"></span>
+        </div>
+        <div class="file-status" aria-live="polite"></div>
+        <p class="hint" data-i18n="fileHint">Click a word to cover it, or drag across anything else. Click a cover to remove it.</p>
+        <div class="file-pages"></div>
+        <ul class="list file-regions"></ul>
+        <div class="send-row file-actions">
+          <button class="btn-dark file-copy" type="button" data-i18n="fileCopyImage">Copy image</button>
+          <button class="btn-dark secondary file-insert" type="button" data-i18n="composerInsert">Add to chat box</button>
+        </div>
+        <div class="send-row file-actions">
+          <button class="btn file-download" type="button" data-i18n="fileDownload">Download</button>
+          <button class="btn file-as-text" type="button" data-i18n="fileUseText">Use as text instead</button>
+        </div>
+      </section>
       <div class="notice" id="notice" role="status" hidden></div>
 
       <section class="reply" aria-labelledby="replyTitle">

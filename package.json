@@ -1,6 +1,6 @@
 {
   "name": "sether-shield",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Sether Shield — a browser extension that catches personal data in your prompt before it reaches ChatGPT, Claude, or Gemini. 100% local.",
@@ -8,8 +8,8 @@
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
-    "test": "node test/detector.test.mjs && node test/decoy-restore.test.mjs && node test/terms.test.mjs && node test/composer.test.mjs && node test/labels.test.mjs && node test/fixes-062.test.mjs && node test/fixes-063.test.mjs",
-    "test:e2e": "node test/lifecycle.e2e.mjs && node test/composer.e2e.mjs && node test/fixes-062.e2e.mjs && node test/fixes-063.e2e.mjs",
+    "test": "node test/detector.test.mjs && node test/decoy-restore.test.mjs && node test/terms.test.mjs && node test/composer.test.mjs && node test/labels.test.mjs && node test/fixes-062.test.mjs && node test/fixes-063.test.mjs && node test/files.test.mjs",
+    "test:e2e": "node test/lifecycle.e2e.mjs && node test/composer.e2e.mjs && node test/fixes-062.e2e.mjs && node test/fixes-063.e2e.mjs && node test/files.e2e.mjs && node test/file-check.e2e.mjs",
     "package": "npm run build && node package.mjs"
   },
   "devDependencies": {
@@ -19,6 +19,9 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
-    "@raeven-co/sether": "^0.7.0"
+    "@raeven-co/sether": "^0.7.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "pdfjs-dist": "6.5.438",
+    "tesseract.js-core": "7.0.0"
   }
 }

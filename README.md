@@ -62,6 +62,32 @@ Open it from the popup, the shield panel's footer, right-click → Sether
 Shield → **Open in Sether Composer**, or a shortcut set at
 `chrome://extensions/shortcuts`.
 
+### Images and documents (0.7.0)
+
+Screenshots and files carry the same data prompts do. Sether reads them on
+the device, with engines shipped inside the extension (Tesseract OCR and
+Mozilla's PDF.js, see `vendor/NOTICE`). Nothing is uploaded.
+
+- **In the Composer**: add, drop or paste a screenshot, photo or PDF. Sether
+  reads the text (OCR, or the PDF's own text) and covers what the detector
+  flags, with a label, a decoy or a black box, following the Labels/Decoy
+  mode. Click any word to cover what it missed, drag across anything else (a
+  face, a signature), switch a cover's kind or type the decoy you want.
+  Then copy the image, download it, add it to the chat box, or use the page
+  as text. A cleaned PDF is rebuilt from pictures of its pages, so no hidden
+  text layer survives. Labels and decoys go into the session vault, so a
+  reply that mentions them restores like any other.
+- Word, Excel, PowerPoint and text files go into the prompt box as text and
+  are scrubbed there.
+- **On the chat site** (beta, off by default: popup → *Check images & files*):
+  a file pasted, dropped or attached is held before the site gets it and read
+  on the device. Clean files go through untouched; a file showing personal
+  data waits for you: clean it in the Composer, send it anyway, or remove it.
+
+Limits: OCR reads printed text in English and other Latin-script languages
+best; handwriting, very small or low-contrast text and photos at an angle can
+be missed, which is why the preview and the click-to-cover exist.
+
 **What it deliberately does NOT do:**
 
 - It does **not** intercept the network request. Manifest V3 cannot read request
@@ -69,8 +95,12 @@ Shield → **Open in Sether Composer**, or a shortcut set at
   leaks when the site changes. We operate on the input box instead — robust and honest.
 - It makes **zero network calls** and ships **no telemetry**. Permissions are
   `storage` (settings + local stats + your imported watchlist),
-  `contextMenus` (the right-click entries), `sidePanel` (the composer), plus host access that your site
-  allowlist gates at runtime. All detection is in-page.
+  `contextMenus` (the right-click entries), `sidePanel` (the composer),
+  `offscreen` (a hidden page that reads files for the in-page check; no
+  install warning), plus host access that your site allowlist gates at
+  runtime. All detection is in-page. The extension's own pages may run the
+  bundled WebAssembly (`'wasm-unsafe-eval'`) and read the extension's own
+  files (`connect-src 'self'`); nothing else can be fetched.
 - Reply-side restore is **display-only and session-scoped**. "Show real values
   in this reply" edits what YOU see; nothing restored is ever sent anywhere.
   Durable, server-side token restore across devices remains the
@@ -91,14 +121,16 @@ email — the shield turns orange.
 
 | File | Role |
 | --- | --- |
-| `manifest.json` | MV3 manifest — `storage` permission, content script on the 3 sites |
+| `manifest.json` | MV3 manifest: permissions, content script, side panel |
 | `src/detector.ts` | Detection via the real `@raeven-co/sether/browser` packs (single source of truth) + conversational name/address heuristics; `scrub` / `restore` |
 | `src/content.ts` | Watches the input, shadow-DOM shield UI, scrub + undo + warn |
 | `src/popup.{html,ts}` | On/off toggle + session stats |
 | `composer.html`, `src/composer.ts` | The Sether Composer (side panel page) |
 | `src/composer-core.ts` | Pure composer helpers: highlight segments, swaps, append |
 | `src/open-composer.ts` | Opens the composer: side panel, else a tab |
-| `build.mjs` | esbuild bundler |
+| `src/files/` | Images and documents: OCR worker and client, PDF reader and writer, Office text, cover drawing, the Composer's file view |
+| `src/file-gate.ts`, `offscreen.html`, `src/offscreen.ts` | The in-page check of files on their way into a chat |
+| `build.mjs` | esbuild bundler; copies the OCR and PDF engines into `vendor/` |
 
 ## Roadmap
 
@@ -106,6 +138,9 @@ email — the shield turns orange.
 - [x] Best-effort token **restore** in the reply pane — shipped in 0.5.0
 - [x] Right-click redact/mask/decoy on selected text — shipped in 0.5.0
 - [x] Watchlist file import (per-term redact/mask/decoy) — shipped in 0.5.0
+- [x] Screenshots, photos, PDFs and Office files, read on the device — shipped in 0.7.0
+- [ ] File check on by default, once proven on each chat site's upload path
+- [ ] More OCR languages (Arabic, Chinese), shipped inside the extension like English
 - [ ] "Scrub on send" strict mode (block + confirm) as an option
 - [ ] Brand icons (export from the Sether bird SVG to 16/48/128 PNG)
 - [ ] Firefox build (MV3 parity)

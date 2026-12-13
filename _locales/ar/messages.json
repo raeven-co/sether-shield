@@ -719,5 +719,225 @@
   },
   "termsErrInvalidFile": {
     "message": "هذا الملف ليس CSV أو JSON صالحًا. نزّل نموذجًا جديدًا وابدأ منه."
+  },
+  "fileAttach": {
+    "message": "إضافة صورة أو مستند"
+  },
+  "fileAttachHint": {
+    "message": "لقطات شاشة وصور وPDF وWord وExcel وPowerPoint أو نصوص. تُقرأ على هذا الجهاز."
+  },
+  "fileBack": {
+    "message": "العودة إلى المطالبة"
+  },
+  "fileHint": {
+    "message": "انقر على كلمة لتغطيتها، أو اسحب فوق أي شيء آخر. انقر على غطاء لإزالته."
+  },
+  "fileCopyImage": {
+    "message": "نسخ الصورة"
+  },
+  "fileDownload": {
+    "message": "تنزيل"
+  },
+  "fileDownloadPdf": {
+    "message": "تنزيل PDF"
+  },
+  "fileUseText": {
+    "message": "استخدامه كنص بدلًا من ذلك"
+  },
+  "fileReading": {
+    "message": "جارٍ قراءة $NAME$ على هذا الجهاز…",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileReadingPage": {
+    "message": "جارٍ قراءة الصفحة $PAGE$ من $TOTAL$…",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "filePagesCapped": {
+    "message": "تُعرض أول $SHOWN$ صفحة من أصل $TOTAL$.",
+    "placeholders": {
+      "SHOWN": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "filePassword": {
+    "message": "ملف PDF هذا محمي بكلمة مرور. افتحه واحفظ نسخة بدون كلمة مرور ثم حاول مجددًا."
+  },
+  "fileFailed": {
+    "message": "تعذّر على Sether قراءة هذا الملف."
+  },
+  "filePagePreview": {
+    "message": "الصفحة $PAGE$ مع الأغطية",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileRemoveCover": {
+    "message": "إزالة هذا الغطاء"
+  },
+  "fileAreaDrawn": {
+    "message": "منطقة قمت بتغطيتها"
+  },
+  "filePage": {
+    "message": "صفحة $PAGE$",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCoverKind": {
+    "message": "نوع الغطاء"
+  },
+  "fileActionLabel": {
+    "message": "تسمية"
+  },
+  "fileActionDecoy": {
+    "message": "تمويه"
+  },
+  "fileActionRedact": {
+    "message": "تعتيم"
+  },
+  "fileReplacement": {
+    "message": "النص الظاهر على الغطاء"
+  },
+  "fileFound": {
+    "message": "تمت تغطية $COUNT$ عنصر. راجع المعاينة قبل الإرسال.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileNothingFound": {
+    "message": "لم يُعثر على شيء حساس. راجع المعاينة: انقر على أي كلمة لتغطيتها."
+  },
+  "fileSaved": {
+    "message": "تم الحفظ باسم $NAME$.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileOneAtATime": {
+    "message": "ملف واحد في كل مرة: تم فتح $NAME$.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileUnsupported": {
+    "message": "لا يستطيع Sether قراءة هذا النوع من الملفات بعد. تعمل الصور وPDF وWord وExcel وPowerPoint والملفات النصية."
+  },
+  "fileTooBig": {
+    "message": "هذا الملف كبير جدًا لفتحه هنا (حتى $SIZE$ ميغابايت).",
+    "placeholders": {
+      "SIZE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileNoText": {
+    "message": "لم يُعثر على نص في $NAME$.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileTextAdded": {
+    "message": "تمت إضافة نص $NAME$ إلى مطالبتك. راجعه أدناه.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckLabel": {
+    "message": "فحص الصور والملفات (تجريبي)"
+  },
+  "fileCheckHeld": {
+    "message": "ملف قيد الانتظار"
+  },
+  "fileCheckTitle": {
+    "message": "جارٍ الفحص قبل وصوله إلى الدردشة"
+  },
+  "fileCheckIntro": {
+    "message": "يقرأ Sether الملف على جهازك. لن تتلقى الدردشة شيئًا حتى ينتهي."
+  },
+  "fileCheckFoundTitle": {
+    "message": "هذا يُظهر بيانات شخصية"
+  },
+  "fileCheckFoundIntro": {
+    "message": "لم تتلقَّه الدردشة بعد. نظّفه أولًا، أو أرسله كما هو."
+  },
+  "fileCheckUnreadableTitle": {
+    "message": "تعذّر على Sether فحص هذا"
+  },
+  "fileCheckUnreadableIntro": {
+    "message": "قد يكون كبيرًا جدًا أو محميًا بكلمة مرور أو تالفًا. لم تتلقَّه الدردشة بعد."
+  },
+  "fileCheckFileFound": {
+    "message": "$COUNT$ عنصر ستراه الدردشة",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckFileClean": {
+    "message": "لم يُعثر على شيء حساس"
+  },
+  "fileCheckFileUnreadable": {
+    "message": "تعذّرت قراءته"
+  },
+  "fileCheckFileSkipped": {
+    "message": "نوع لا يقرأه Sether. سيُرسل كما هو."
+  },
+  "fileCheckSendNow": {
+    "message": "إرسال دون فحص"
+  },
+  "fileCheckSendAnyway": {
+    "message": "إرسال على أي حال"
+  },
+  "fileCheckRemove": {
+    "message": "إزالة"
+  },
+  "fileCheckOpenComposer": {
+    "message": "تنظيفه في Composer"
+  },
+  "fileCheckClean": {
+    "message": "تم فحص $NAME$: لم يُعثر على شيء حساس.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckRemoved": {
+    "message": "تمت إزالة $NAME$. لم تتلقَّه الدردشة.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
   }
 }

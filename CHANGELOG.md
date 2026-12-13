@@ -1,5 +1,66 @@
 # Changelog
 
+## 0.7.0 - 2026-12-13
+
+Screenshots and documents carry the same personal data prompts do. Sether now
+reads them on your device and covers what it finds before they reach an AI.
+The reading engines (Tesseract OCR and Mozilla's PDF.js) ship inside the
+extension. Nothing is uploaded and there are still no network calls.
+
+### Added
+
+- **Images and PDFs in the Composer.** Add, drop or paste a screenshot, a
+  photo or a PDF. Sether reads the text (OCR, or the PDF's own text; scanned
+  pages are read with OCR) and covers each finding with a label such as
+  `[Email 1]`, a decoy, or a black box, following the Labels/Decoy switch.
+  - Check the preview, click any word to cover what was missed, or drag
+    across anything else (a face, a signature, a stamp).
+  - Change a cover's kind, or type the decoy you want it to show.
+  - Then copy the image, download it, add it to the chat box, or use the
+    page as text instead.
+  - Labels and decoys go into the session vault, so an AI reply that
+    mentions them restores to the real values like any other.
+- **Cleaned PDFs keep no hidden text.** A box drawn over a PDF's text still
+  leaves the text underneath, which is how many "redacted" PDFs leak. Sether
+  rebuilds the PDF from pictures of the cleaned pages, so the only text left
+  is what you can see.
+- **Word, Excel, PowerPoint and text files** (`.docx`, `.xlsx`, `.pptx`,
+  `.txt`, `.csv`, `.md`, `.json` and similar) go into the prompt box as text
+  and are scrubbed there. Tables keep their columns; tracked deletions are
+  left out.
+- **Check images & files on the chat site (beta, off by default).** Turn it
+  on in the popup. A file you paste, drop or attach on a protected site is
+  held before the site gets it and read on the device.
+  - A file with nothing sensitive goes through untouched.
+  - A file that shows personal data waits: clean it in the Composer (the
+    clean copy goes back into the chat the same way), send it anyway, or
+    remove it.
+  - It is off by default until it is proven on each chat site's upload path.
+
+### Changed
+
+- New permission: `offscreen`, for the hidden page that reads files for the
+  in-page check. Chrome shows no warning for it.
+- The extension's own pages may run the bundled WebAssembly
+  (`'wasm-unsafe-eval'`) and read the extension's own files
+  (`connect-src 'self'`, was `'none'`). Nothing outside the extension can be
+  fetched.
+- The package grows to about 6.5 MB, mostly the OCR engine and its English
+  model.
+- A hand-picked value Sether cannot name is labelled `[Item 1]` (was
+  `[Selection 1]`).
+
+### Fixed
+
+- In the Arabic layout, phone numbers and other values in the Composer's
+  lists read left to right ("+234 801 234 5678", not reversed).
+
+### Limits
+
+OCR reads printed English and other Latin-script text best. Handwriting,
+very small or low-contrast text and photos taken at an angle can be missed,
+which is why every cover is shown for review before anything leaves.
+
 ## 0.6.3 - 2026-12-13
 
 Small fixes left over from the 0.6.2 review. No new permissions.
@@ -211,7 +272,7 @@ Still 100% local, no new permissions.
   have not switched yet.
 - **A decoy phone at the end of a list item is no longer reported as a leak.**
   Reply text was read with the list items run together, so the next item's
-  number stuck to the phone ("0803 555 7962.2"). That no longer matched the
+  number stuck to the phone ("0801 234 7962.2"). That no longer matched the
   decoy, and it showed under "Detected in reply". Replies are now read with a
   line break between paragraphs and list items, which also gives "Copy reply
   with real values" proper line breaks.

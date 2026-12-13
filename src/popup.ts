@@ -81,6 +81,9 @@ const toggle = $<HTMLInputElement>('toggle');
 const stateEl = $('state');
 const autoRedactToggle = $<HTMLInputElement>('autoRedactToggle');
 const autoRedactState = $('autoRedactState');
+const checkFilesToggle = $<HTMLInputElement>('checkFilesToggle');
+const checkFilesState = $('checkFilesState');
+const lblCheckFiles = $('lblCheckFiles');
 const decoyModeToggle = $<HTMLInputElement>('decoyModeToggle');
 const openComposerBtn = $<HTMLButtonElement>('openComposerBtn');
 const decoyModeState = $('decoyModeState');
@@ -167,6 +170,12 @@ function applyAutoRedact(enabled: boolean): void {
   autoRedactState.className = enabled ? 'state state-active' : 'state state-inactive';
 }
 
+function applyCheckFiles(enabled: boolean): void {
+  checkFilesToggle.checked = enabled;
+  checkFilesState.textContent = enabled ? translate('enabled') : translate('disabled');
+  checkFilesState.className = enabled ? 'state state-active' : 'state state-inactive';
+}
+
 function applyDecoyMode(enabled: boolean): void {
   decoyModeToggle.checked = enabled;
   decoyModeState.textContent = enabled ? translate('enabled') : translate('disabled');
@@ -204,6 +213,7 @@ function renderLabels(): void {
   lblLanguage.textContent = LANG_LABELS[langSelect.value] || 'Language';
   lblAutoRedact.textContent = translate('autoRedactLabel');
   lblDecoyMode.textContent = translate('decoyModeLabel');
+  lblCheckFiles.textContent = translate('fileCheckLabel');
   lblScrubbedCap.textContent = translate('promptsScrubbed');
   lblCaughtCap.textContent = translate('piiCaught');
   lblHistory.textContent = translate('redactionHistory');
@@ -215,6 +225,7 @@ function renderLabels(): void {
   applyEnabled(toggle.checked);
   applyAutoRedact(autoRedactToggle.checked);
   applyDecoyMode(decoyModeToggle.checked);
+  applyCheckFiles(checkFilesToggle.checked);
 }
 
 // ── History ───────────────────────────────────────────────────────────────────
@@ -665,6 +676,7 @@ async function init(): Promise<void> {
   scrubbedEl.textContent = String(stats.promptsScrubbed);
   caughtEl.textContent = String(stats.piiCaught);
   applyAutoRedact(!!settings.autoRedact);
+  applyCheckFiles(!!settings.checkFiles);
   applyDecoyMode(!!settings.aliasMode);
 
   // Parallel renders
@@ -696,6 +708,13 @@ autoRedactToggle.addEventListener('change', async () => {
   const settings = await getSettings();
   settings.autoRedact = autoRedactToggle.checked;
   applyAutoRedact(autoRedactToggle.checked);
+  await setSettings(settings);
+});
+
+checkFilesToggle.addEventListener('change', async () => {
+  const settings = await getSettings();
+  settings.checkFiles = checkFilesToggle.checked;
+  applyCheckFiles(checkFilesToggle.checked);
   await setSettings(settings);
 });
 

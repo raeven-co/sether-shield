@@ -14,6 +14,8 @@ const WORDS: Record<string, string> = {
   CC: 'Card',
   IPV4: 'IP',
   IPV6: 'IP',
+  // A hand-picked value no detector recognises (right-click, a clicked word).
+  SELECTION: 'Item',
 };
 
 const MAX_WORD = 32;

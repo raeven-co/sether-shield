@@ -11,10 +11,12 @@
 // 6. Open the Sether Composer (side panel, or a tab where side panels are
 //    unavailable) from the page's shield, the right-click menu, or a shortcut
 //
+// 7. Open the offscreen page that reads files dropped into chats (on demand)
+//
 // This service worker makes ZERO network calls.
 // All detection runs in the content script; the service worker is a thin relay.
 
-import { putComposerInbox, loadTranslations, translate } from './storage.js';
+import { putComposerInbox, loadTranslations, translate, FILE_PENDING_KEY } from './storage.js';
 import { openComposer } from './open-composer.js';
 
 // chrome.storage.session is invisible to content scripts until the trusted
@@ -86,6 +88,66 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 });
 
+// ── Files checked before they reach a chat ────────────────────────────────────
+// Content scripts cannot run the OCR worker, so a hidden offscreen page reads
+// the file (offscreen.ts) and hands back its text. Opened on demand, closed
+// when idle. The "offscreen" permission shows no warning on install.
+
+const OFFSCREEN_URL = 'offscreen.html';
+let offscreenOpening: Promise<void> | null = null;
+let offscreenIdle: ReturnType<typeof setTimeout> | undefined;
+
+async function hasOffscreen(): Promise<boolean> {
+  try {
+    const contexts = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT] });
+    return contexts.length > 0;
+  } catch {
+    return false;
+  }
+}
+
+async function ensureOffscreen(): Promise<void> {
+  if (await hasOffscreen()) return;
+  offscreenOpening ??= chrome.offscreen
+    .createDocument({
+      url: OFFSCREEN_URL,
+      reasons: [chrome.offscreen.Reason.WORKERS, chrome.offscreen.Reason.DOM_PARSER, chrome.offscreen.Reason.BLOBS],
+      justification: 'Reads an image or document on this device to find personal data before it reaches a chat site.',
+    })
+    .catch((e: unknown) => {
+      // Two checks at once: the other one opened it.
+      if (!String(e).includes('single offscreen')) throw e;
+    })
+    .finally(() => {
+      offscreenOpening = null;
+    });
+  await offscreenOpening;
+}
+
+function closeOffscreenWhenIdle(): void {
+  clearTimeout(offscreenIdle);
+  offscreenIdle = setTimeout(() => void chrome.offscreen.closeDocument().catch(() => {}), 120_000);
+}
+
+/** Read a file for the page that holds it. Never rejects. */
+async function readForPage(message: { name?: unknown; type?: unknown; data?: unknown }): Promise<unknown> {
+  try {
+    await ensureOffscreen();
+    const res = await chrome.runtime.sendMessage({
+      target: 'offscreen',
+      action: 'readFile',
+      name: String(message.name ?? ''),
+      type: String(message.type ?? ''),
+      data: String(message.data ?? ''),
+    });
+    return res ?? { ok: false, reason: 'failed' };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  } finally {
+    closeOffscreenWhenIdle();
+  }
+}
+
 // ── Keyboard shortcut ─────────────────────────────────────────────────────────
 
 chrome.commands.onCommand.addListener(async (command: string, tab?: chrome.tabs.Tab) => {
@@ -107,9 +169,22 @@ chrome.commands.onCommand.addListener(async (command: string, tab?: chrome.tabs.
 });
 
 // Relay badge updates from content scripts → toolbar icon
-chrome.runtime.onMessage.addListener((message, sender) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Only accept messages from our own content scripts (not external pages)
   if (sender.id !== chrome.runtime.id) return;
+  if (message.target === 'offscreen') return; // for the offscreen page, not us
+  if (message.action === 'checkFile' && sender.tab?.id !== undefined) {
+    void readForPage(message).then(sendResponse);
+    return true;
+  }
+  if (message.action === 'cleanInComposer' && sender.tab?.id !== undefined) {
+    // Open first: the click's gesture does not survive an await.
+    void openComposer(sender.tab.windowId);
+    void chrome.storage.session.set({
+      [FILE_PENDING_KEY]: { tabId: sender.tab.id, windowId: sender.tab.windowId, at: Date.now() },
+    });
+    return;
+  }
   if (message.action === 'openComposer') {
     void openComposer(sender.tab?.windowId);
     // From the off-site notice: the right-clicked text goes along.

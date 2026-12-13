@@ -53,6 +53,9 @@ export interface Settings {
    * that read naturally to the LLM and can be restored from the session vault.
    */
   aliasMode?: boolean;
+  /** Hold images and documents pasted, dropped or attached on a protected
+   *  site until they are read on the device (beta, off by default). */
+  checkFiles?: boolean;
 }
 
 /** Session statistics — aggregate counts only, no PII. */

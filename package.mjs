@@ -33,6 +33,9 @@ addIcons(manifest.action?.default_icon);
 // Extension pages: each pulls its own script, and each is held to the
 // no-remote-resources rule below.
 const pages = [manifest.action?.default_popup, manifest.side_panel?.default_path].filter(Boolean);
+// Pages the extension opens itself rather than through a manifest key: the
+// offscreen page that reads files dropped into chats (chrome.offscreen).
+if (manifest.permissions?.includes('offscreen')) pages.push('offscreen.html');
 for (const p of pages) files.add(p);
 if (manifest.background?.service_worker) files.add(manifest.background.service_worker);
 for (const cs of manifest.content_scripts ?? []) {
@@ -68,6 +71,21 @@ for (const page of pages) {
   // or scripts (remote scripts are also banned outright in MV3).
   for (const m of html.matchAll(/<(?:link|script)\b[^>]*\b(?:href|src)="(?:https?:)?\/\/[^"]*"/gi)) {
     fail(`${page} loads a remote resource: ${m[0]}`);
+  }
+}
+
+// ── Files pages load at runtime ───────────────────────────────────────────────
+// The OCR worker and the engines it and the PDF reader load by URL
+// (chrome.runtime.getURL), all shipped inside the package: nothing is fetched
+// from a CDN. vendor/ is rebuilt from node_modules by build.mjs.
+if (pages.includes('offscreen.html') || pages.includes('composer.html')) {
+  files.add('dist/ocr-worker.js');
+  if (!existsSync('vendor')) fail('vendor/ is missing (run npm run build)');
+  else {
+    for (const f of readdirSync('vendor', { recursive: true })) {
+      const path = join('vendor', String(f));
+      if (statSync(path).isFile()) files.add(path);
+    }
   }
 }
 

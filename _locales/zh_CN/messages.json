@@ -719,5 +719,225 @@
   },
   "termsErrInvalidFile": {
     "message": "此文件不是有效的 CSV 或 JSON。请下载新的示例文件并以此为基础。"
+  },
+  "fileAttach": {
+    "message": "添加图片或文档"
+  },
+  "fileAttachHint": {
+    "message": "截图、照片、PDF、Word、Excel、PowerPoint 或文本，均在本设备上读取。"
+  },
+  "fileBack": {
+    "message": "返回提示"
+  },
+  "fileHint": {
+    "message": "点击某个词即可遮盖，或拖动框选其他内容。点击遮盖即可移除。"
+  },
+  "fileCopyImage": {
+    "message": "复制图片"
+  },
+  "fileDownload": {
+    "message": "下载"
+  },
+  "fileDownloadPdf": {
+    "message": "下载 PDF"
+  },
+  "fileUseText": {
+    "message": "改用文本"
+  },
+  "fileReading": {
+    "message": "正在本设备上读取 $NAME$…",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileReadingPage": {
+    "message": "正在读取第 $PAGE$ 页，共 $TOTAL$ 页…",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "filePagesCapped": {
+    "message": "显示前 $SHOWN$ 页，共 $TOTAL$ 页。",
+    "placeholders": {
+      "SHOWN": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "filePassword": {
+    "message": "此 PDF 设有密码。请打开它，另存一份无密码的副本后重试。"
+  },
+  "fileFailed": {
+    "message": "Sether 无法读取此文件。"
+  },
+  "filePagePreview": {
+    "message": "第 $PAGE$ 页（含遮盖）",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileRemoveCover": {
+    "message": "移除此遮盖"
+  },
+  "fileAreaDrawn": {
+    "message": "您遮盖的区域"
+  },
+  "filePage": {
+    "message": "第 $PAGE$ 页",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCoverKind": {
+    "message": "遮盖方式"
+  },
+  "fileActionLabel": {
+    "message": "标签"
+  },
+  "fileActionDecoy": {
+    "message": "诱饵"
+  },
+  "fileActionRedact": {
+    "message": "涂黑"
+  },
+  "fileReplacement": {
+    "message": "遮盖上显示的文字"
+  },
+  "fileFound": {
+    "message": "已遮盖 $COUNT$ 项。发送前请检查预览。",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileNothingFound": {
+    "message": "未发现敏感信息。请检查预览：点击任意词即可遮盖。"
+  },
+  "fileSaved": {
+    "message": "已保存为 $NAME$。",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileOneAtATime": {
+    "message": "一次只能处理一个文件：已打开 $NAME$。",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileUnsupported": {
+    "message": "Sether 暂时无法读取此类文件。支持图片、PDF、Word、Excel、PowerPoint 和文本文件。"
+  },
+  "fileTooBig": {
+    "message": "此文件太大，无法在此打开（上限 $SIZE$ MB）。",
+    "placeholders": {
+      "SIZE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileNoText": {
+    "message": "在 $NAME$ 中未找到文本。",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileTextAdded": {
+    "message": "已将 $NAME$ 的文本添加到您的提示中，请在下方检查。",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckLabel": {
+    "message": "检查图片和文件（测试版）"
+  },
+  "fileCheckHeld": {
+    "message": "文件已暂停"
+  },
+  "fileCheckTitle": {
+    "message": "发送到聊天前正在检查"
+  },
+  "fileCheckIntro": {
+    "message": "Sether 正在您的设备上读取。完成前聊天不会收到任何内容。"
+  },
+  "fileCheckFoundTitle": {
+    "message": "其中含有个人数据"
+  },
+  "fileCheckFoundIntro": {
+    "message": "聊天尚未收到。请先清理，或按原样发送。"
+  },
+  "fileCheckUnreadableTitle": {
+    "message": "Sether 无法检查此文件"
+  },
+  "fileCheckUnreadableIntro": {
+    "message": "它可能太大、设有密码或已损坏。聊天尚未收到。"
+  },
+  "fileCheckFileFound": {
+    "message": "聊天会看到 $COUNT$ 项",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckFileClean": {
+    "message": "未发现敏感信息"
+  },
+  "fileCheckFileUnreadable": {
+    "message": "无法读取"
+  },
+  "fileCheckFileSkipped": {
+    "message": "Sether 不读取此类文件，将按原样发送。"
+  },
+  "fileCheckSendNow": {
+    "message": "不检查直接发送"
+  },
+  "fileCheckSendAnyway": {
+    "message": "仍然发送"
+  },
+  "fileCheckRemove": {
+    "message": "移除"
+  },
+  "fileCheckOpenComposer": {
+    "message": "在 Composer 中清理"
+  },
+  "fileCheckClean": {
+    "message": "已检查 $NAME$：未发现敏感信息。",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckRemoved": {
+    "message": "已移除 $NAME$，聊天未收到。",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
   }
 }

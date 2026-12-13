@@ -719,5 +719,225 @@
   },
   "termsErrInvalidFile": {
     "message": "Diese Datei ist kein gültiges CSV oder JSON. Laden Sie eine neue Vorlage herunter und beginnen Sie damit."
+  },
+  "fileAttach": {
+    "message": "Bild oder Dokument hinzufügen"
+  },
+  "fileAttachHint": {
+    "message": "Screenshots, Fotos, PDF, Word, Excel, PowerPoint oder Text. Wird auf diesem Gerät gelesen."
+  },
+  "fileBack": {
+    "message": "Zurück zum Prompt"
+  },
+  "fileHint": {
+    "message": "Klicken Sie auf ein Wort, um es abzudecken, oder ziehen Sie über alles andere. Ein Klick auf eine Abdeckung entfernt sie."
+  },
+  "fileCopyImage": {
+    "message": "Bild kopieren"
+  },
+  "fileDownload": {
+    "message": "Herunterladen"
+  },
+  "fileDownloadPdf": {
+    "message": "PDF herunterladen"
+  },
+  "fileUseText": {
+    "message": "Stattdessen als Text verwenden"
+  },
+  "fileReading": {
+    "message": "$NAME$ wird auf diesem Gerät gelesen…",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileReadingPage": {
+    "message": "Seite $PAGE$ von $TOTAL$ wird gelesen…",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "filePagesCapped": {
+    "message": "Die ersten $SHOWN$ von $TOTAL$ Seiten werden angezeigt.",
+    "placeholders": {
+      "SHOWN": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "filePassword": {
+    "message": "Dieses PDF ist passwortgeschützt. Öffnen Sie es, speichern Sie eine Kopie ohne Passwort und versuchen Sie es erneut."
+  },
+  "fileFailed": {
+    "message": "Sether konnte diese Datei nicht lesen."
+  },
+  "filePagePreview": {
+    "message": "Seite $PAGE$ mit Abdeckungen",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileRemoveCover": {
+    "message": "Diese Abdeckung entfernen"
+  },
+  "fileAreaDrawn": {
+    "message": "Von Ihnen abgedeckter Bereich"
+  },
+  "filePage": {
+    "message": "Seite $PAGE$",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCoverKind": {
+    "message": "Art der Abdeckung"
+  },
+  "fileActionLabel": {
+    "message": "Platzhalter"
+  },
+  "fileActionDecoy": {
+    "message": "Köder"
+  },
+  "fileActionRedact": {
+    "message": "Schwärzen"
+  },
+  "fileReplacement": {
+    "message": "Text auf der Abdeckung"
+  },
+  "fileFound": {
+    "message": "$COUNT$ Element(e) abgedeckt. Prüfen Sie die Vorschau, bevor Sie es senden.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileNothingFound": {
+    "message": "Nichts Sensibles gefunden. Prüfen Sie die Vorschau: Ein Klick auf ein Wort deckt es ab."
+  },
+  "fileSaved": {
+    "message": "Gespeichert als $NAME$.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileOneAtATime": {
+    "message": "Eine Datei nach der anderen: $NAME$ wurde geöffnet.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileUnsupported": {
+    "message": "Diese Dateiart kann Sether noch nicht lesen. Bilder, PDF, Word, Excel, PowerPoint und Textdateien funktionieren."
+  },
+  "fileTooBig": {
+    "message": "Diese Datei ist zu groß, um sie hier zu öffnen (bis $SIZE$ MB).",
+    "placeholders": {
+      "SIZE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileNoText": {
+    "message": "In $NAME$ wurde kein Text gefunden.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileTextAdded": {
+    "message": "Der Text von $NAME$ wurde Ihrem Prompt hinzugefügt. Prüfen Sie ihn unten.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckLabel": {
+    "message": "Bilder & Dateien prüfen (Beta)"
+  },
+  "fileCheckHeld": {
+    "message": "Datei angehalten"
+  },
+  "fileCheckTitle": {
+    "message": "Wird geprüft, bevor der Chat es erhält"
+  },
+  "fileCheckIntro": {
+    "message": "Sether liest die Datei auf Ihrem Gerät. Der Chat erhält nichts, bis das erledigt ist."
+  },
+  "fileCheckFoundTitle": {
+    "message": "Hier sind persönliche Daten zu sehen"
+  },
+  "fileCheckFoundIntro": {
+    "message": "Der Chat hat sie noch nicht erhalten. Bereinigen Sie sie zuerst oder senden Sie sie unverändert."
+  },
+  "fileCheckUnreadableTitle": {
+    "message": "Sether konnte dies nicht prüfen"
+  },
+  "fileCheckUnreadableIntro": {
+    "message": "Sie ist vielleicht zu groß, passwortgeschützt oder beschädigt. Der Chat hat sie noch nicht erhalten."
+  },
+  "fileCheckFileFound": {
+    "message": "$COUNT$ Element(e), die der Chat sehen würde",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckFileClean": {
+    "message": "Nichts Sensibles gefunden"
+  },
+  "fileCheckFileUnreadable": {
+    "message": "Konnte nicht gelesen werden"
+  },
+  "fileCheckFileSkipped": {
+    "message": "Keine Dateiart, die Sether liest. Sie geht unverändert."
+  },
+  "fileCheckSendNow": {
+    "message": "Ohne Prüfung senden"
+  },
+  "fileCheckSendAnyway": {
+    "message": "Trotzdem senden"
+  },
+  "fileCheckRemove": {
+    "message": "Entfernen"
+  },
+  "fileCheckOpenComposer": {
+    "message": "Im Composer bereinigen"
+  },
+  "fileCheckClean": {
+    "message": "$NAME$ geprüft: nichts Sensibles gefunden.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckRemoved": {
+    "message": "$NAME$ entfernt. Der Chat hat die Datei nicht erhalten.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
   }
 }

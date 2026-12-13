@@ -45,9 +45,12 @@ import {
   takeComposerInbox,
   VAULT_KEY,
   INBOX_KEY,
+  FILE_PENDING_KEY,
   type SessionVaultEntry,
 } from './storage.js';
 import type { InsertResponse } from './types.js';
+import { FileView, type CommitItem, type Planned } from './files/file-view.js';
+import { fileKind, fileText, maxBytes } from './files/load-file.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -97,6 +100,9 @@ const replyIn = byId<HTMLTextAreaElement>('replyIn');
 const replyOut = byId<HTMLDivElement>('replyOut');
 const replyStatus = byId<HTMLDivElement>('replyStatus');
 const copyRealBtn = byId<HTMLButtonElement>('copyRealBtn');
+const promptView = byId<HTMLDivElement>('promptView');
+const attachBtn = byId<HTMLButtonElement>('attachBtn');
+const fileIn = byId<HTMLInputElement>('fileIn');
 
 /** Build an element with a class and text. Text only: user content never
  *  goes near innerHTML on this page. */
@@ -516,6 +522,157 @@ function drainInbox(): Promise<void> {
   return inbox;
 }
 
+// ── Images and documents ──────────────────────────────────────────────────────
+
+/** Covers for findings on an image or PDF page, planned the way Scrub all
+ *  would replace them in a prompt: labels in reading order, watchlist actions
+ *  honoured, never a label already on this file (`taken`). A [redacted-N]
+ *  placeholder becomes a black box: a picture has nothing to restore it from. */
+function planFileCovers(items: { type: string; value: string }[], taken: ReadonlySet<string>): Planned[] {
+  const matches: Match[] = items.map((it, i) => ({ type: it.type, value: it.value, start: i, end: i + 1 }));
+  const labels = labelPlan(
+    labelledItems(matches, (m) => !termForType(m.type) && !aliasMode, termMask, (mask) => vault.get(mask)?.original),
+    [...taken].join('\n'),
+  );
+  const masked = new Map<string, string>();
+  return matches.map((m) => {
+    const p = plan(m, labels, masked);
+    if (/^\[redacted-\d+\]$/.test(p.replacement)) return { action: 'redact', replacement: '' };
+    return { action: p.decoy ? 'decoy' : 'label', replacement: p.replacement };
+  });
+}
+
+/** Record what a cleaned file carries out, like a scrub: the vault (so the
+ *  reply restores), stats and the redaction history. */
+async function commitFile(items: CommitItem[]): Promise<void> {
+  for (const it of items) record(it.value, it.replacement, it.type, it.decoy);
+  await saveSessionVault(vault);
+  if (items.length) {
+    bumpStats(items.length).catch(() => {});
+    for (const it of items) {
+      await addRedactionRecord({
+        pageUrl: location.origin,
+        category: labelFor(it.type),
+        redactedValue: it.replacement,
+        timestamp: Date.now(),
+        source: 'paste',
+      }).catch(() => {});
+    }
+  }
+}
+
+/** Put a cleaned file into the chat box of the tab beside the panel. */
+async function insertFile(blob: Blob, name: string): Promise<void> {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id === undefined) throw new Error('no tab');
+    const data = await blobToBase64(blob);
+    const res = (await chrome.tabs.sendMessage(tab.id, {
+      action: 'composerInsertFile',
+      name,
+      type: blob.type,
+      data,
+    })) as InsertResponse | undefined;
+    if (res?.ok) {
+      showNotice(translate('composerInserted'), 'ok');
+      return;
+    }
+    showNotice(translate(INSERT_ERRORS[res?.reason ?? ''] ?? 'composerNoPage'), 'warn');
+  } catch {
+    showNotice(translate('composerNoPage'), 'warn');
+  }
+}
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+const fileView = new FileView(byId<HTMLElement>('fileView'), {
+  detect: (text) =>
+    detect(text).filter((m) => !isApplied(m.value) && !straddlesAppliedLabel(text, m, isApplied) && !dismissed.has(keyOf(m))),
+  plan: planFileCovers,
+  labelFor: (item, taken) =>
+    planLabels([item], (o) => existingLabel(vault, o), (l) => vault.has(l) || taken.has(l)).get(item.value) ?? '',
+  decoyFor: (item) => aliasVault.aliasFor(termForType(item.type) ? aliasTypeFor(item.value) : item.type, item.value),
+  typeOf: aliasTypeFor,
+  category: categoryText,
+  commit: commitFile,
+  insertFile,
+  toDraft: (text) => {
+    if (text.trim()) writeDraft(appendPrompt(draft.value, text));
+  },
+  notice: (text, tone) => showNotice(text, tone),
+  t: translate,
+  close: () => {
+    promptView.hidden = false;
+    draft.focus();
+  },
+});
+
+/** Open an attached, dropped or pasted file: images and PDFs in the file
+ *  view, Office and text files as text in the prompt box. One at a time. */
+async function openFiles(files: readonly File[]): Promise<void> {
+  const file = files[0];
+  if (!file) return;
+  if (files.length > 1) showNotice(translate('fileOneAtATime', file.name), 'info');
+  const kind = fileKind(file);
+  if (!kind) {
+    showNotice(translate('fileUnsupported'), 'warn');
+    return;
+  }
+  const limit = maxBytes(kind);
+  if (file.size > limit) {
+    showNotice(translate('fileTooBig', String(Math.round(limit / (1024 * 1024)))), 'warn');
+    return;
+  }
+  if (kind === 'image' || kind === 'pdf') {
+    promptView.hidden = true;
+    await fileView.open(file, kind);
+    return;
+  }
+  try {
+    const text = (await fileText(file, kind)).trim();
+    if (!text) {
+      showNotice(translate('fileNoText', file.name), 'info');
+      return;
+    }
+    if (fileView.isOpen) fileView.close();
+    writeDraft(appendPrompt(draft.value, text));
+    showNotice(translate('fileTextAdded', file.name), 'ok');
+  } catch {
+    showNotice(translate('fileFailed'), 'warn');
+  }
+}
+
+/** A file held on a chat page ("Clean it in Composer"): the page keeps the
+ *  file; this asks that tab for it once, if it was for this window. */
+async function takeHeldFile(): Promise<void> {
+  const v = await chrome.storage.session.get(FILE_PENDING_KEY).catch(() => ({}) as Record<string, unknown>);
+  const pending = (v as Record<string, { tabId?: number; windowId?: number; at?: number } | undefined>)[FILE_PENDING_KEY];
+  if (!pending || typeof pending.tabId !== 'number') return;
+  if (ownWindowId !== undefined && pending.windowId !== undefined && pending.windowId !== ownWindowId) return;
+  await chrome.storage.session.remove(FILE_PENDING_KEY).catch(() => {});
+  if (Date.now() - (pending.at ?? 0) > 120_000) return;
+  try {
+    const held = (await chrome.tabs.sendMessage(pending.tabId, { action: 'takeHeldFile' })) as
+      | { name?: string; type?: string; data?: string }
+      | undefined;
+    if (!held?.data || !held.name) return;
+    const bytes = Uint8Array.from(atob(held.data), (c) => c.charCodeAt(0));
+    await openFiles([new File([bytes], held.name, { type: held.type ?? '' })]);
+  } catch {
+    showNotice(translate('composerNoPage'), 'warn');
+  }
+}
+
+/** Files carried by a paste or drop, if any. */
+function filesOf(data: DataTransfer | null): File[] {
+  return data ? Array.from(data.files) : [];
+}
+
 // ── Wiring ────────────────────────────────────────────────────────────────────
 
 function debounce(fn: () => void, ms: number): () => void {
@@ -567,6 +724,37 @@ function wire(): void {
   copyBtn.addEventListener('click', () => void copyPrompt());
   insertBtn.addEventListener('click', () => void insertPrompt());
   replyIn.addEventListener('input', renderReply);
+
+  attachBtn.addEventListener('click', () => fileIn.click());
+  fileIn.addEventListener('change', () => {
+    const files = Array.from(fileIn.files ?? []);
+    fileIn.value = '';
+    void openFiles(files);
+  });
+  // A screenshot pasted into the prompt box opens as a file, not as nothing.
+  draft.addEventListener('paste', (e) => {
+    const files = filesOf(e.clipboardData);
+    if (!files.length) return;
+    e.preventDefault();
+    void openFiles(files);
+  });
+  // Dropping a file anywhere on the panel opens it (instead of Chrome
+  // navigating the panel to the file).
+  document.addEventListener('dragover', (e) => {
+    if (!e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    document.body.classList.add('drop-target');
+  });
+  document.addEventListener('dragleave', (e) => {
+    if (e.relatedTarget === null) document.body.classList.remove('drop-target');
+  });
+  document.addEventListener('drop', (e) => {
+    document.body.classList.remove('drop-target');
+    const files = filesOf(e.dataTransfer);
+    if (!files.length) return;
+    e.preventDefault();
+    void openFiles(files);
+  });
   copyRealBtn.addEventListener('click', () => void copyText(replyOut.textContent ?? '', translate('copiedRealValues')));
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -577,6 +765,7 @@ function wire(): void {
       });
     }
     if (area === 'session' && changes[INBOX_KEY]?.newValue) void drainInbox();
+    if (area === 'session' && changes[FILE_PENDING_KEY]?.newValue) void takeHeldFile();
     if (area !== 'local') return;
     if (changes.settings) {
       aliasMode = changes.settings.newValue?.aliasMode ?? false;
@@ -605,7 +794,11 @@ async function boot(): Promise<void> {
   // "Add to chat box" targets the tab beside the side panel. Opened as a tab
   // itself, the active tab is this page, so there is nothing to add to.
   try {
-    insertBtn.hidden = (await chrome.tabs.getCurrent()) !== undefined;
+    const inTab = (await chrome.tabs.getCurrent()) !== undefined;
+    insertBtn.hidden = inTab;
+    document.querySelectorAll<HTMLButtonElement>('.file-insert').forEach((b) => {
+      b.hidden = inTab;
+    });
   } catch { /* assume side panel */ }
 
   try {
@@ -617,6 +810,7 @@ async function boot(): Promise<void> {
   renderMode();
   render();
   await drainInbox();
+  await takeHeldFile();
   draft.focus();
 }
 

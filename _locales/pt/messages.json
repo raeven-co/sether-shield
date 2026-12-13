@@ -719,5 +719,225 @@
   },
   "termsErrInvalidFile": {
     "message": "Este arquivo não é um CSV nem um JSON válido. Baixe um novo exemplo e comece por ele."
+  },
+  "fileAttach": {
+    "message": "Adicionar imagem ou documento"
+  },
+  "fileAttachHint": {
+    "message": "Capturas de tela, fotos, PDF, Word, Excel, PowerPoint ou texto. Lidos neste dispositivo."
+  },
+  "fileBack": {
+    "message": "Voltar ao prompt"
+  },
+  "fileHint": {
+    "message": "Clique em uma palavra para cobri-la ou arraste sobre qualquer outra coisa. Clique em uma cobertura para removê-la."
+  },
+  "fileCopyImage": {
+    "message": "Copiar imagem"
+  },
+  "fileDownload": {
+    "message": "Baixar"
+  },
+  "fileDownloadPdf": {
+    "message": "Baixar PDF"
+  },
+  "fileUseText": {
+    "message": "Usar como texto"
+  },
+  "fileReading": {
+    "message": "Lendo $NAME$ neste dispositivo…",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileReadingPage": {
+    "message": "Lendo a página $PAGE$ de $TOTAL$…",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "filePagesCapped": {
+    "message": "Mostrando as primeiras $SHOWN$ de $TOTAL$ páginas.",
+    "placeholders": {
+      "SHOWN": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "filePassword": {
+    "message": "Este PDF tem senha. Abra-o, salve uma cópia sem senha e tente de novo."
+  },
+  "fileFailed": {
+    "message": "O Sether não conseguiu ler este arquivo."
+  },
+  "filePagePreview": {
+    "message": "Página $PAGE$, com coberturas",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileRemoveCover": {
+    "message": "Remover esta cobertura"
+  },
+  "fileAreaDrawn": {
+    "message": "Área que você cobriu"
+  },
+  "filePage": {
+    "message": "pág. $PAGE$",
+    "placeholders": {
+      "PAGE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCoverKind": {
+    "message": "Tipo de cobertura"
+  },
+  "fileActionLabel": {
+    "message": "Rótulo"
+  },
+  "fileActionDecoy": {
+    "message": "Isca"
+  },
+  "fileActionRedact": {
+    "message": "Tarjar"
+  },
+  "fileReplacement": {
+    "message": "Texto exibido na cobertura"
+  },
+  "fileFound": {
+    "message": "$COUNT$ item(ns) coberto(s). Confira a prévia antes de enviar.",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileNothingFound": {
+    "message": "Nada sensível encontrado. Confira a prévia: clique em qualquer palavra para cobri-la."
+  },
+  "fileSaved": {
+    "message": "Salvo como $NAME$.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileOneAtATime": {
+    "message": "Um arquivo por vez: $NAME$ foi aberto.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileUnsupported": {
+    "message": "O Sether ainda não lê este tipo de arquivo. Imagens, PDF, Word, Excel, PowerPoint e arquivos de texto funcionam."
+  },
+  "fileTooBig": {
+    "message": "Este arquivo é grande demais para abrir aqui (até $SIZE$ MB).",
+    "placeholders": {
+      "SIZE": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileNoText": {
+    "message": "Nenhum texto encontrado em $NAME$.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileTextAdded": {
+    "message": "O texto de $NAME$ foi adicionado ao seu prompt. Confira abaixo.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckLabel": {
+    "message": "Verificar imagens e arquivos (beta)"
+  },
+  "fileCheckHeld": {
+    "message": "Arquivo em espera"
+  },
+  "fileCheckTitle": {
+    "message": "Verificando antes de chegar ao chat"
+  },
+  "fileCheckIntro": {
+    "message": "O Sether está lendo no seu dispositivo. O chat não recebe nada até terminar."
+  },
+  "fileCheckFoundTitle": {
+    "message": "Isto mostra dados pessoais"
+  },
+  "fileCheckFoundIntro": {
+    "message": "O chat ainda não recebeu. Limpe primeiro ou envie como está."
+  },
+  "fileCheckUnreadableTitle": {
+    "message": "O Sether não conseguiu verificar isto"
+  },
+  "fileCheckUnreadableIntro": {
+    "message": "Pode ser grande demais, protegido por senha ou estar danificado. O chat ainda não recebeu."
+  },
+  "fileCheckFileFound": {
+    "message": "$COUNT$ item(ns) que o chat veria",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckFileClean": {
+    "message": "Nada sensível encontrado"
+  },
+  "fileCheckFileUnreadable": {
+    "message": "Não foi possível ler"
+  },
+  "fileCheckFileSkipped": {
+    "message": "O Sether não lê este tipo. Vai como está."
+  },
+  "fileCheckSendNow": {
+    "message": "Enviar sem verificar"
+  },
+  "fileCheckSendAnyway": {
+    "message": "Enviar mesmo assim"
+  },
+  "fileCheckRemove": {
+    "message": "Remover"
+  },
+  "fileCheckOpenComposer": {
+    "message": "Limpar no Composer"
+  },
+  "fileCheckClean": {
+    "message": "$NAME$ verificado: nada sensível encontrado.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
+  },
+  "fileCheckRemoved": {
+    "message": "$NAME$ removido. O chat não recebeu.",
+    "placeholders": {
+      "NAME": {
+        "content": "$1"
+      }
+    }
   }
 }
