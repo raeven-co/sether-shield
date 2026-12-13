@@ -513,6 +513,7 @@ export async function putComposerInbox(text: string): Promise<void> {
 // ── Translation Loader (dynamic i18n override) ────────────────────────────────
 
 let cachedMessages: Record<string, string> = {};
+let loadedLocale = 'en';
 
 /** Resolve a BCP-47-ish tag ("fr", "zh-CN", "pt_BR") to a locale we ship, else "en". */
 function resolveLocale(lang: string): string {
@@ -528,6 +529,7 @@ function resolveLocale(lang: string): string {
 export async function loadTranslations(): Promise<void> {
   // Seed English first so a failure below still renders real copy, never raw keys.
   cachedMessages = { ...LOCALES['en'] };
+  loadedLocale = 'en';
   try {
     const settings = await getSettings();
     const uiLang = chrome.i18n.getUILanguage ? chrome.i18n.getUILanguage() : 'en';
@@ -535,9 +537,18 @@ export async function loadTranslations(): Promise<void> {
     // Layer the target over English so a key missing from a translation falls back
     // to English copy rather than disappearing.
     cachedMessages = { ...LOCALES['en'], ...LOCALES[target] };
+    loadedLocale = target;
   } catch {
     // Storage or chrome.i18n unavailable — English seed above stands.
   }
+}
+
+/** Give an extension page (popup, composer) the loaded language and its
+ *  direction: Arabic laid out left to right put "%" and numbers at the wrong
+ *  ends. Never call from the content script: the page is the site's. */
+export function applyPageLocale(): void {
+  document.documentElement.lang = loadedLocale.replace('_', '-');
+  document.documentElement.dir = loadedLocale === 'ar' ? 'rtl' : 'ltr';
 }
 
 export function translate(key: string, ...subs: string[]): string {

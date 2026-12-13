@@ -141,6 +141,17 @@
       /* Same wrap width whether or not the textarea shows a scrollbar,
          or the highlights drift off the text. */
       scrollbar-gutter: stable;
+      /* dir="auto": each paragraph takes its own text's direction. Chrome does
+         that for a textarea but not for a div, so say it for both layers, or
+         a mixed Arabic and English draft lays out differently under the marks. */
+      unicode-bidi: plaintext;
+    }
+
+    /* An empty box has no text to take a direction from: keep the UI's, so the
+       placeholder and caret sit where the language reads. */
+    .editor textarea:placeholder-shown,
+    .reply textarea:placeholder-shown {
+      direction: inherit;
     }
 
     .editor .hl {
@@ -492,6 +503,7 @@
     .reply-out {
       font: 12px/1.55 var(--mono);
       white-space: pre-wrap;
+      unicode-bidi: plaintext; /* paragraphs read as they did in the pasted reply */
       overflow-wrap: anywhere;
       padding: 10px 12px;
       border: 1px solid #ddd6fe;
@@ -547,13 +559,15 @@
 
     <main>
       <div class="mode" role="radiogroup" aria-label="Replacement mode">
-        <button class="mode-btn active" type="button" role="radio" aria-checked="true" data-mode="mask" data-i18n="maskMode">Mask</button>
+        <button class="mode-btn active" type="button" role="radio" aria-checked="true" data-mode="mask" data-i18n="maskMode">Labels</button>
         <button class="mode-btn" type="button" role="radio" aria-checked="false" data-mode="decoy" id="decoyModeBtn">Decoy</button>
       </div>
 
       <div class="editor">
-        <div class="hl" id="highlight" aria-hidden="true"></div>
-        <textarea id="draft" spellcheck="false" aria-label="Prompt" data-i18n-placeholder="composerPlaceholder"
+        <!-- dir="auto" on both layers: the text sets its own direction (an English
+             prompt in the Arabic UI stays left to right) and the highlights stay aligned. -->
+        <div class="hl" id="highlight" dir="auto" aria-hidden="true"></div>
+        <textarea id="draft" dir="auto" spellcheck="false" aria-label="Prompt" data-i18n-placeholder="composerPlaceholder"
           placeholder="Write or paste your prompt. I'll flag personal data and secrets as you type."></textarea>
         <div class="editor-bar" id="editorBar">
           <div class="status" id="status" aria-live="polite"></div>
@@ -574,18 +588,18 @@
 
       <section class="reply" aria-labelledby="replyTitle">
         <div class="sec-label" id="replyTitle" data-i18n="composerReplyTitle">Restore a reply</div>
-        <p class="hint" data-i18n="composerReplyHint">Paste the AI's reply. Your decoys and masks turn back into the real values, on this page only.</p>
-        <textarea id="replyIn" spellcheck="false" aria-labelledby="replyTitle" data-i18n-placeholder="composerReplyPlaceholder"
+        <p class="hint" data-i18n="composerReplyHint">Paste the AI's reply. Your labels and decoys turn back into the real values, on this page only.</p>
+        <textarea id="replyIn" dir="auto" spellcheck="false" aria-labelledby="replyTitle" data-i18n-placeholder="composerReplyPlaceholder"
           placeholder="Paste the reply here"></textarea>
         <div class="reply-status" id="replyStatus" hidden></div>
-        <div class="reply-out" id="replyOut" hidden></div>
+        <div class="reply-out" id="replyOut" dir="auto" hidden></div>
         <button class="btn" type="button" id="copyRealBtn" data-i18n="copyRealValues" hidden>Copy reply with real values</button>
       </section>
     </main>
 
     <div class="foot">
       <span class="lock">●</span> <span data-i18n="localPrivacy">100% local, nothing leaves your browser.</span>
-      <a href="https://sether.raevenmarket.com.ng" target="_blank" rel="noopener">sether</a>
+      <a href="https://sether.ai" target="_blank" rel="noopener">sether</a>
     </div>
   </div>
 

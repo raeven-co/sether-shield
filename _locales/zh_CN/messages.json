@@ -92,7 +92,7 @@
     "message": "自动脱敏已关闭"
   },
   "maskMode": {
-    "message": "遮蔽"
+    "message": "标签"
   },
   "decoyMode": {
     "message": "诱饵"
@@ -184,6 +184,14 @@
   "nothingToMask": {
     "message": "未在回复中找到"
   },
+  "replyRestoreOptions": {
+    "message": "第 $NUMBER$ 条回复的还原选项",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
   "showRealValues": {
     "message": "在此回复中显示真实值"
   },
@@ -197,6 +205,9 @@
   },
   "nothingToRestore": {
     "message": "此处没有可恢复的内容"
+  },
+  "replyRestoreLater": {
+    "message": "已关闭。仍可通过 Shield 按钮还原此回复。"
   },
   "selectionScrubbed": {
     "message": "已替换为 $VALUE$",
@@ -630,7 +641,7 @@
     "message": "还原回复"
   },
   "composerReplyHint": {
-    "message": "粘贴 AI 的回复。您的诱饵和遮蔽内容会还原为真实值，仅在此页面显示。"
+    "message": "粘贴 AI 的回复。您的标签和诱饵会还原为真实值，仅在此页面显示。"
   },
   "composerReplyPlaceholder": {
     "message": "在此粘贴回复"

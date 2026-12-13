@@ -67,7 +67,7 @@ export function sampleTermsFile(): string {
 // ── CSV / JSON parsing ────────────────────────────────────────────────────────
 
 /** Split one CSV line honouring double-quoted fields ("a,b" stays one field). */
-function splitCsvLine(line: string): string[] {
+function splitCsvLine(line: string, delimiter = ','): string[] {
   const out: string[] = [];
   let cur = '';
   let inQuotes = false;
@@ -86,7 +86,7 @@ function splitCsvLine(line: string): string[] {
       }
     } else if (c === '"') {
       inQuotes = true;
-    } else if (c === ',') {
+    } else if (c === delimiter) {
       out.push(cur);
       cur = '';
     } else {
@@ -97,6 +97,22 @@ function splitCsvLine(line: string): string[] {
   return out.map((s) => s.trim());
 }
 
+/** Excel saves "CSV" with semicolons in locales where the comma is the decimal
+ *  separator (de, fr, es, pt), and some tools export tabs. Read the separator
+ *  off the first row: a comma file imported as one column per line, header
+ *  included, and protected nothing. */
+function detectDelimiter(firstRow: string): string {
+  const counts = new Map<string, number>([[',', 0], [';', 0], ['\t', 0]]);
+  let inQuotes = false;
+  for (const c of firstRow) {
+    if (c === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && counts.has(c)) counts.set(c, (counts.get(c) ?? 0) + 1);
+  }
+  let best = ',';
+  for (const [d, n] of counts) if (n > (counts.get(best) ?? 0)) best = d;
+  return best;
+}
+
 function parseBool(raw: string | undefined, fallback: boolean): boolean {
   const v = (raw ?? '').trim().toLowerCase();
   if (v === '' ) return fallback;
@@ -104,6 +120,10 @@ function parseBool(raw: string | undefined, fallback: boolean): boolean {
   if (v === 'no' || v === 'n' || v === 'false' || v === '0') return false;
   return fallback;
 }
+
+/** The error for a file with no rows at all. The popup shows its own
+ *  translated text for it (termsNoneFound) instead of this English one. */
+export const NO_TERMS_ERROR = 'No terms found in the file. Fill in at least one row under the header.';
 
 export interface ParseResult {
   terms: CustomTerm[];
@@ -131,11 +151,14 @@ export function parseTermsFile(content: string): ParseResult {
   const seen = new Set<string>();
 
   const lines = trimmed.split(/\r\n|\r|\n/);
+  const firstRow = lines.map((l) => l.trim()).find((l) => l && !l.startsWith('#')) ?? '';
+  const delimiter = detectDelimiter(firstRow);
   for (let n = 0; n < lines.length; n++) {
     const line = (lines[n] ?? '').trim();
     if (!line || line.startsWith('#')) continue;
 
-    const cols = splitCsvLine(line);
+    const cols = splitCsvLine(line, delimiter);
+    if (cols.every((c) => !c)) continue; // a blank row Excel saved as ",,,,"
     const term = cols[0] ?? '';
 
     // Skip the header row wherever it appears.
@@ -182,9 +205,7 @@ export function parseTermsFile(content: string): ParseResult {
     });
   }
 
-  if (terms.length === 0 && errors.length === 0) {
-    errors.push('No terms found in the file. Fill in at least one row under the header.');
-  }
+  if (terms.length === 0 && errors.length === 0) errors.push(NO_TERMS_ERROR);
   return { terms, errors };
 }
 

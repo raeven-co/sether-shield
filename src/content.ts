@@ -22,8 +22,9 @@ import {
   type Match,
 } from './detector.js';
 import { AliasVault, suggestAliases } from '@raeven-co/sether/browser';
-import { flexPattern, containsReplacement, restoreWithPairs } from './restore-utils.js';
+import { flexPattern, containsReplacement, replaceWholeValue, restoreWithPairs } from './restore-utils.js';
 import { appendPrompt } from './composer-core.js';
+import { existingLabel, planLabels, straddlesAppliedLabel } from './labels.js';
 import type { InsertResponse } from './types.js';
 import {
   isSiteEnabled,
@@ -72,12 +73,18 @@ const AI_RESPONSE_SELECTORS = [
   '[data-content-search-unit-key$=":assistant"]',
   'div[data-message-author-role="assistant"]',
   '.markdown.prose',
-  // Claude
-  '[data-is-streaming="false"] .font-claude-message',
-  // Gemini
+  // Claude. The 2026-10 transcript redesign dropped the font-claude-* classes;
+  // a finished reply is the element itself, marked when streaming ends.
+  '[data-testid="assistant-message"][data-is-streaming="false"]',
+  // Gemini. message-content holds the answer inside model-response
+  // (reported live 2026-09); the older containers stay as fallbacks.
+  'model-response message-content',
   'model-response .response-content',
   '.model-response-text',
 ];
+
+const REPLY_SELECTOR = AI_RESPONSE_SELECTORS.join(', ');
+const USER_TURN_SELECTOR = '[data-message-author-role="user"], [data-content-search-unit-key$=":user"]';
 
 // ── i18n fallback dictionary ───────────────────────────────────────────────────
 
@@ -104,8 +111,10 @@ const FALLBACK: Record<string, string> = {
   copyFailed: 'Copy failed',
   responseGuardIntro: 'Review this AI reply before copying it anywhere.',
   showRealValues: 'Show real values in this reply',
+  replyRestoreOptions: 'Restore options for reply $1',
   restoredInReply: 'Restored $1 value(s) in the reply',
   nothingToRestore: 'Nothing to restore here',
+  replyRestoreLater: 'Closed. You can still restore this reply from the Shield button.',
   selectionScrubbed: 'Replaced with $1',
   selectionNotEditable: 'Select text inside the prompt box first',
   watchlistApplied: 'Watchlist updated',
@@ -275,6 +284,27 @@ function isAppliedReplacement(value: string): boolean {
   return replacementLog.has(value) || aliasVault.originalOf(value) !== undefined;
 }
 
+/** Detections that are still real PII: not one of our replacements, and not
+ *  a fragment of a label we applied (labels carry digits, see labels.ts). */
+function freshMatches(text: string): Match[] {
+  return detect(text).filter(
+    (m) => !isAppliedReplacement(m.value) && !straddlesAppliedLabel(text, m, isAppliedReplacement),
+  );
+}
+
+/** Numbered labels for these matches, planned in reading order so the first
+ *  name in the prompt is [Name 1]. A value keeps its label all session. A
+ *  label already in `text` counts as taken even when the vault has forgotten
+ *  it (pasted from an earlier session), or restore would turn both into one. */
+function labelPlan(matches: readonly Match[], text = ''): Map<string, string> {
+  const ordered = [...matches].sort((a, b) => a.start - b.start);
+  return planLabels(
+    ordered,
+    (original) => existingLabel(replacementLog, original),
+    (label) => replacementLog.has(label) || text.includes(label),
+  );
+}
+
 /** The decoy standing in for this match: the user's pick, else a stable
  *  generated one (same original always gets the same decoy this session). */
 function decoyFor(m: Match): string {
@@ -295,18 +325,30 @@ function nextRedactPlaceholder(): string {
   return p;
 }
 
+/** A mask is shared by every value of the same shape ("j•••@g•••.com" for
+ *  john@ and jane@). One that already stands for a different value would
+ *  restore as that value, so this value gets its numbered label instead. */
+function uniqueMask(m: Match, mask: string, labels?: Map<string, string>): string {
+  const owner = replacementLog.get(mask)?.original;
+  if (owner === undefined || owner === m.value) return mask;
+  return (labels ?? labelPlan([m])).get(m.value) ?? mask;
+}
+
 /** What scrubbing would insert for this match under the current mode.
  *  Watchlist terms carry their own per-file action, which overrides the
- *  global mask/decoy mode — that is the contract of the imported file. */
-function replacementFor(m: Match): string {
+ *  global label/decoy mode — that is the contract of the imported file.
+ *  Pass `labels` (from labelPlan) when previewing or scrubbing several
+ *  matches at once, so each value gets its own number. */
+function replacementFor(m: Match, labels?: Map<string, string>): string {
   const term = termForType(m.type);
   if (term) {
     if (term.replacement && term.replacement !== m.value) return term.replacement;
     if (term.action === 'decoy') return decoyFor(m);
     if (term.action === 'redact') return redactPlaceholderFor(m.value);
-    return maskValue(m.value, aliasTypeFor(m.value));
+    return uniqueMask(m, maskValue(m.value, m.type), labels);
   }
-  return aliasMode ? decoyFor(m) : maskValue(m.value, m.type);
+  if (aliasMode) return decoyFor(m);
+  return (labels ?? labelPlan([m])).get(m.value) ?? maskValue(m.value, m.type);
 }
 
 /** Whether replacementFor(m) is a decoy rather than a mask or placeholder. */
@@ -328,8 +370,8 @@ function suggestionsFor(m: Match): string[] {
 }
 
 /** Record a replacement in the session vault + log so it can be restored later.
- *  Collisions (two originals masking to the same string) are skipped — the
- *  first mapping wins and the second stays unrestorable-by-text-swap.
+ *  Masks are made unique where they are made (uniqueMask); should two
+ *  originals still meet one replacement, the first mapping wins.
  *  Only decoys enter aliasVault: it is what aliasFor() reads for the stable
  *  per-value decoy, so a mask or [redacted-N] stored there would be handed
  *  back as the "decoy" for that value for the rest of the session. */
@@ -365,9 +407,12 @@ function sweepRemaining(el: HTMLElement): void {
   if (replacementLog.size === 0) return;
   const text = getText(el);
   let swept = text;
-  for (const [replacement, e] of replacementLog.entries()) {
+  // Longest original first: "Godfrey Lebo" before a bare "Godfrey", or the
+  // shorter one claims the first name and the surname goes out in clear.
+  const sweep = [...replacementLog.entries()].sort((a, b) => b[1].original.length - a[1].original.length);
+  for (const [replacement, e] of sweep) {
     if (e.original.length < 4) continue; // too short to sweep safely ("Al", "Bo")
-    swept = swept.split(e.original).join(replacement);
+    swept = replaceWholeValue(swept, e.original, replacement);
   }
   if (swept !== text) setText(el, swept);
 }
@@ -411,13 +456,18 @@ const BLOCK_TAGS = new Set([
  *  list items together ("…555 7962.2. My name…"), which glued the next item's
  *  number onto a decoy phone and flagged the decoy as a leak. Tag-based, no
  *  getComputedStyle: the response guard runs this on every reply per mutation. */
-function blockText(el: HTMLElement): string {
+// Inside a reply but not part of the answer: screen-reader labels ("ChatGPT
+// said:", "Gemini said") and buttons. Left out of the text a user copies.
+const NOT_REPLY_TEXT = '.sr-only, .cdk-visually-hidden, [aria-hidden="true"], button';
+
+function blockText(el: HTMLElement, forCopy = false): string {
   let text = '';
   const walk = (node: Node): void => {
     if (node.nodeType === Node.TEXT_NODE) {
       text += node.nodeValue ?? '';
       return;
     }
+    if (forCopy && node !== el && node instanceof Element && node.matches(NOT_REPLY_TEXT)) return;
     if (node.nodeName === 'BR') {
       text += '\n';
       return;
@@ -695,10 +745,14 @@ function isPastedMatch(el: HTMLElement, m: Match): boolean {
 
 // ── Global Event Handlers ─────────────────────────────────────────────────────
 
+/** Until when input events come from our own Restore, not the user typing.
+ *  Arming auto-redact on them scrubbed the restored values straight back. */
+let ownEditUntil = 0;
+
 function onInput(): void {
   refresh();
-  
-  if (autoRedactEnabled && globalEnabled && siteEnabled) {
+
+  if (autoRedactEnabled && globalEnabled && siteEnabled && Date.now() > ownEditUntil) {
     autoRedactTimeoutId = setTimeout(() => {
       doScrub();
     }, 1750); // 250ms debounce + 1750ms = 2000ms after last keystroke
@@ -736,6 +790,7 @@ function isContextValid(): boolean {
 function teardown(): void {
   try {
     activated = false;
+    updateBadge(0); // the site left the allowlist: its count must not linger
     if (scanIntervalId) clearInterval(scanIntervalId);
     if (autoRedactTimeoutId) {
       clearTimeout(autoRedactTimeoutId);
@@ -786,7 +841,7 @@ function refresh(): void {
       return;
     }
 
-    const rawMatches = detect(text).filter((m) => !isAppliedReplacement(m.value));
+    const rawMatches = freshMatches(text);
 
     // F1: Annotate each match with source='paste'/'typed'
     currentMatches = rawMatches.map((m) => ({
@@ -795,7 +850,7 @@ function refresh(): void {
     }));
 
     shieldUI.render(el, currentMatches);
-    updateBadge(currentMatches.length);
+    updateBadge(currentMatches.filter((m) => !dismissedKeys.has(matchKey(m))).length);
   } catch {
     /* never throw into the host page */
   }
@@ -820,9 +875,7 @@ let enterHeld = false;
 /** Hold this send if `el` still has un-dismissed sensitive items the user has
  *  not been warned about yet. Returns whether it was held. */
 function holdSend(el: HTMLElement, e: Event): boolean {
-  const pending = detect(getText(el)).filter(
-    (m) => !isAppliedReplacement(m.value) && !dismissedKeys.has(matchKey(m)),
-  );
+  const pending = freshMatches(getText(el)).filter((m) => !dismissedKeys.has(matchKey(m)));
   if (pending.length === 0) return false;
   const key = pending.map(matchKey).sort().join('\n');
   if (key === warnedFor) {
@@ -912,16 +965,17 @@ function doScrub(): void {
   if (!el) return;
 
   const text = getText(el);
-  const matches = detect(text).filter((m) => !isAppliedReplacement(m.value));
+  const matches = freshMatches(text);
   const activeMatches = matches.filter((m) => !dismissedKeys.has(matchKey(m)));
   if (activeMatches.length === 0) return;
+  const labels = labelPlan(activeMatches, text);
 
   // Replace active matches from right to left to avoid index shifting
   const reversed = [...activeMatches].sort((a, b) => b.start - a.start);
 
   let successCount = 0;
   for (const m of reversed) {
-    const replacement = replacementFor(m);
+    const replacement = replacementFor(m, labels);
     if (replaceMatchInElement(el, m, replacement)) {
       recordReplacement(m.value, replacement, m.type, isDecoyReplacement(m));
       const source: 'paste' | 'typed' = isPastedMatch(el, m) ? 'paste' : 'typed';
@@ -954,6 +1008,9 @@ function doRestore(): void {
   const text = getText(el);
   const restored = restoreText(text);
   if (restored !== text) {
+    clearTimeout(autoRedactTimeoutId);
+    autoRedactTimeoutId = undefined;
+    ownEditUntil = Date.now() + 1000; // covers the 250 ms input debounce
     setText(el, restored);
     setTimeout(refresh, 50);
   }
@@ -1012,7 +1069,9 @@ function handleContextAction(mode: 'redact' | 'mask' | 'decoy', menuText: string
   const buildReplacement = (value: string): { replacement: string; type: string } => {
     const type = aliasTypeFor(value);
     if (mode === 'redact') return { replacement: redactPlaceholderFor(value), type };
-    if (mode === 'mask') return { replacement: maskValue(value, type), type };
+    if (mode === 'mask') {
+      return { replacement: uniqueMask({ type, value, start: 0, end: value.length }, maskValue(value, type)), type };
+    }
     return { replacement: aliasVault.aliasFor(type, value), type };
   };
 
@@ -1153,7 +1212,6 @@ interface DecoyEcho {
 function decoyEchoesIn(text: string): DecoyEcho[] {
   const out: DecoyEcho[] = [];
   for (const [replacement, e] of replacementLog.entries()) {
-    if (responseGuardDismissed.has(`DECOY:${replacement}`)) continue;
     if (containsReplacement(text, replacement)) out.push({ alias: replacement, original: e.original });
   }
   return out;
@@ -1181,6 +1239,10 @@ function restoreInElement(el: HTMLElement): number {
 function replaceInElement(el: HTMLElement, from: string, to: string): number {
   if (from.length === 0) return 0;
   let replaced = 0;
+  // Search on from the end of the last insertion: `to` may contain `from`
+  // (a watchlist term "Godfrey Lebo" replaced by "Godfrey"), and searching
+  // from the start again repeated the restore until the guard tripped.
+  let searchFrom = 0;
   // Re-walk after every edit: each Range edit reshapes the node map.
   let guard = 0;
   for (;;) {
@@ -1188,23 +1250,69 @@ function replaceInElement(el: HTMLElement, from: string, to: string): number {
     const { text, map } = getDOMTextAndMap(el);
     const re = flexPattern(from);
     if (!re) break;
+    re.lastIndex = searchFrom;
     const m = re.exec(text);
-    if (!m || m.index == null) break;
+    if (!m) break;
     const startPos = map[m.index];
     const endPos = map[m.index + m[0].length - 1];
     if (!startPos || !endPos || endPos.node.nodeType !== Node.TEXT_NODE) break;
     try {
-      const range = document.createRange();
-      range.setStart(startPos.node, startPos.offset);
-      range.setEnd(endPos.node, endPos.offset + 1);
-      range.deleteContents();
-      range.insertNode(document.createTextNode(to));
+      if (startPos.node === endPos.node) {
+        // Inside one text node, edit that node. The chat app keeps writing to
+        // the node it created; nodes inserted beside it were left behind and
+        // garbled the reply on its next update.
+        const value = startPos.node.nodeValue ?? '';
+        startPos.node.nodeValue = value.slice(0, startPos.offset) + to + value.slice(endPos.offset + 1);
+      } else {
+        const range = document.createRange();
+        range.setStart(startPos.node, startPos.offset);
+        range.setEnd(endPos.node, endPos.offset + 1);
+        range.deleteContents();
+        range.insertNode(document.createTextNode(to));
+      }
       replaced++;
+      searchFrom = m.index + to.length;
     } catch {
       break;
     }
   }
   return replaced;
+}
+
+interface ReplyChoice {
+  node: HTMLElement;
+  number: number;
+}
+
+// The mark outlives the restore when the chat re-renders the reply's text
+// (ChatGPT does on stream end, hover and edits): the replacements come back
+// but the reply still looked restored, so it dropped off every list and could
+// never be restored again. Replacements in the text mean it is not restored.
+function isRestoredReply(node: HTMLElement): boolean {
+  const marks = [
+    node.closest<HTMLElement>('[data-sether-restored]'),
+    ...node.querySelectorAll<HTMLElement>('[data-sether-restored]'),
+  ].filter((el): el is HTMLElement => el !== null);
+  if (!marks.length) return false;
+  if (!decoyEchoesIn(blockText(node)).length) return true;
+  for (const mark of marks) mark.removeAttribute('data-sether-restored');
+  return false;
+}
+
+// Find replies in the currently rendered conversation when the panel opens.
+// The automatic notification is once per finding. Manual access is repeatable.
+function findRestorableReplies(): ReplyChoice[] {
+  if (!replacementLog.size) return [];
+  const choices: ReplyChoice[] = [];
+  let number = 0;
+  for (const node of document.querySelectorAll<HTMLElement>(REPLY_SELECTOR)) {
+    if (node.closest(USER_TURN_SELECTOR) || node.parentElement?.closest(REPLY_SELECTOR)) continue;
+    number++;
+    if (!isRestoredReply(node) && decoyEchoesIn(blockText(node)).length) {
+      choices.push({ node, number });
+    }
+  }
+  return choices.reverse();
 }
 
 /** Show an in-panel response guard prompt when echoed PII or decoys are found. */
@@ -1244,10 +1352,11 @@ function initResponseGuard(): void {
   responseGuardObserver = new MutationObserver(() => {
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => {
-      if (!globalEnabled || !siteEnabled) return;
-      // Nothing pasted AND nothing replaced this session — skip entirely.
-      if (pastedPIIValues.size === 0 && replacementLog.size === 0) return;
-
+      if (!globalEnabled || !siteEnabled || (!pastedPIIValues.size && !replacementLog.size)) {
+        shieldUI?.setReplyAvailable(false);
+        return;
+      }
+      let canRestore = false;
       for (const sel of AI_RESPONSE_SELECTORS) {
         const nodes = document.querySelectorAll<HTMLElement>(sel);
         nodes.forEach((node) => {
@@ -1256,13 +1365,14 @@ function initResponseGuard(): void {
           // waiting to happen: restore → detect originals → alert → repeat).
           // Selectors can match nested nodes of one reply (ChatGPT's assistant
           // div wraps .markdown.prose), so check both directions.
-          if (node.closest('[data-sether-restored]') || node.querySelector('[data-sether-restored]')) return;
+          if (isRestoredReply(node) || node.closest(USER_TURN_SELECTOR)) return;
           const text = blockText(node);
           if (!text.trim()) return;
           // Decoys the AI echoed back are EXPECTED — surface them via the
           // decoy section (with copy-restored), not as leaked PII.
-          const matches = detect(text).filter((m) => !isAppliedReplacement(m.value));
+          const matches = freshMatches(text);
           const decoys = decoyEchoesIn(text);
+          if (decoys.length) canRestore = true;
           if (matches.length > 0 || decoys.length > 0) {
             const findings = [
               ...matches.filter((m) => !responseGuardDismissed.has(matchKey(m))).map(matchKey),
@@ -1274,6 +1384,7 @@ function initResponseGuard(): void {
           }
         });
       }
+      shieldUI?.setReplyAvailable(canRestore);
     }, 800); // wait for streaming to settle
   });
 
@@ -1281,6 +1392,10 @@ function initResponseGuard(): void {
     childList: true,
     subtree: true,
     characterData: true,
+    // Claude marks a finished reply by flipping this attribute, which can be
+    // the last change on the page.
+    attributes: true,
+    attributeFilter: ['data-is-streaming'],
   });
 }
 
@@ -1290,6 +1405,7 @@ class ShieldUI {
   #root: ShadowRoot;
   #pill: HTMLButtonElement;
   #count: HTMLSpanElement;
+  #replyHint: HTMLSpanElement;
   #panel: HTMLDivElement;
   #toastEl: HTMLDivElement;
   #host: HTMLDivElement;
@@ -1297,6 +1413,9 @@ class ShieldUI {
   #enabled = true;
   #activeEl: HTMLElement | null = null;
   #lastRenderedMatches: Match[] = [];
+  #replyChoices: ReplyChoice[] = [];
+  #taughtRestoreLater = false;
+  #lastRestorable = 0;
 
   constructor() {
     this.#host = document.createElement('div');
@@ -1350,10 +1469,13 @@ class ShieldUI {
         <button class="pill" type="button" aria-label="Sether Shield">
           <span class="mark">${SHIELD_SVG}</span>
           <span class="count" hidden>0</span>
+          <span class="reply-hint" hidden></span>
         </button>
       </div>`;
     this.#pill = this.#root.querySelector('.pill')!;
     this.#count = this.#root.querySelector('.count')!;
+    this.#replyHint = this.#root.querySelector('.reply-hint')!;
+    this.#replyHint.textContent = msg('composerReplyTitle');
     this.#panel = this.#root.querySelector('.panel')!;
     this.#toastEl = this.#root.querySelector('.toast')!;
 
@@ -1429,6 +1551,19 @@ class ShieldUI {
       }
     });
 
+    // Native keyboard and assistive activation have no preceding mouse drag.
+    this.#pill.addEventListener('click', (e) => {
+      if (e.detail === 0) this.#toggle();
+    });
+
+    // Rows move the moment one acts (an accepted row goes, the next slides up),
+    // so the second click of a double-click lands on a control the user never
+    // aimed at: accepting or dismissing another finding, or undoing the scrub.
+    // Only the first click of a double-click acts.
+    this.#panel.addEventListener('click', (e) => {
+      if (e.detail > 1 && (e.target as Element | null)?.closest?.('button')) e.stopPropagation();
+    }, true);
+
     // The footer's composer button. Delegated because both the scrub panel and
     // the response guard re-render the footer with innerHTML.
     this.#panel.addEventListener('click', (e) => {
@@ -1440,12 +1575,19 @@ class ShieldUI {
       this.#close();
     });
 
-    // Close panel when clicking outside the widget
+    // Close panel when clicking outside the widget. The response guard notice
+    // closes too, and its restore buttons go with it: the first time, say where
+    // they went, or the user is left with a reply full of labels and no way back.
     document.addEventListener('click', (e) => {
       if (!this.#open) return;
       const path = e.composedPath();
       if (!path.includes(this.#host)) {
+        const closingGuard = !!this.#panel.querySelector('.rg-hd');
         this.#close();
+        if (closingGuard && !this.#taughtRestoreLater && findRestorableReplies().length) {
+          this.#taughtRestoreLater = true;
+          this.toastText(msg('replyRestoreLater'));
+        }
       }
     }, true);
   }
@@ -1453,6 +1595,17 @@ class ShieldUI {
   setEnabled(v: boolean): void {
     this.#enabled = v;
     this.#pill.classList.toggle('off', !v);
+    if (!v) this.setReplyAvailable(false);
+  }
+
+  setReplyAvailable(available: boolean): void {
+    const show = this.#enabled && available;
+    // Text refreshed on every call: the language can change while the page is open.
+    const title = msg('composerReplyTitle');
+    if (this.#replyHint.textContent !== title) this.#replyHint.textContent = title;
+    this.#replyHint.hidden = !show;
+    const label = show ? `Sether Shield · ${title}` : 'Sether Shield';
+    if (this.#pill.getAttribute('aria-label') !== label) this.#pill.setAttribute('aria-label', label);
   }
 
   hide(): void { this.#host.style.display = 'none'; }
@@ -1474,7 +1627,11 @@ class ShieldUI {
     this.#pill.classList.toggle('alert', this.#enabled && n > 0);
     
     if (this.#open) {
-      if (!matchesEqual(this.#lastRenderedMatches, activeMatches)) {
+      // The restore button's count changes without any new match (the prompt
+      // was sent and the box emptied): it showed "(1)" and did nothing.
+      const restoreCountChanged =
+        !this.#panel.querySelector('.rg-hd') && restorableCount(el) !== this.#lastRestorable;
+      if (!matchesEqual(this.#lastRenderedMatches, activeMatches) || restoreCountChanged) {
         this.#renderPanel(found);
         this.#lastRenderedMatches = activeMatches;
       }
@@ -1488,6 +1645,8 @@ class ShieldUI {
     this.#panel.classList.toggle('show', this.#open);
     
     if (this.#open) {
+      this.#replyChoices = this.#enabled ? findRestorableReplies() : [];
+      this.setReplyAvailable(this.#replyChoices.length > 0);
       const rect = this.#host.getBoundingClientRect();
       const isLeftHalf = rect.left < window.innerWidth / 2;
       const isTopHalf = rect.top < window.innerHeight / 2;
@@ -1501,6 +1660,7 @@ class ShieldUI {
       this.#renderPanel(currentMatches);
       this.#lastRenderedMatches = activeMatches;
     } else {
+      this.#replyChoices = [];
       this.#lastRenderedMatches = [];
     }
   }
@@ -1509,7 +1669,42 @@ class ShieldUI {
     if (this.#open) {
       this.#open = false;
       this.#panel.classList.remove('show');
+      this.#replyChoices = [];
       this.#lastRenderedMatches = [];
+    }
+  }
+
+  #addReplyOptions(hasPromptFindings: boolean): void {
+    if (!this.#replyChoices.length) return;
+    const group = document.createElement('div');
+    group.className = 'reply-options';
+    for (const { node, number } of this.#replyChoices) {
+      if (!node.isConnected || isRestoredReply(node)) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'review-reply';
+      button.textContent = msg('replyRestoreOptions', String(number));
+      button.addEventListener('click', () => {
+        if (node.isConnected && !isRestoredReply(node) && !node.closest(USER_TURN_SELECTOR)) {
+          const text = blockText(node);
+          const replacements = decoyEchoesIn(text);
+          if (replacements.length) {
+            showResponseGuardPrompt(freshMatches(text), replacements, node);
+            return;
+          }
+        }
+        // The chat may have rerendered or navigated since the panel opened.
+        this.#replyChoices = findRestorableReplies();
+        this.setReplyAvailable(this.#replyChoices.length > 0);
+        this.#renderPanel(currentMatches);
+        this.toastText(msg('nothingToRestore'));
+      });
+      group.append(button);
+    }
+    const heading = this.#panel.querySelector('.hd');
+    if (heading && group.childElementCount) {
+      if (!hasPromptFindings) heading.textContent = msg('composerReplyTitle');
+      heading.after(group);
     }
   }
 
@@ -1520,9 +1715,11 @@ class ShieldUI {
     const scrollTop = listEl ? listEl.scrollTop : 0;
 
     let rowsHtml = '';
+    const editorText = this.#activeEl ? getText(this.#activeEl) : '';
+    const labels = labelPlan(activeMatches, editorText);
     activeMatches.forEach((m, idx) => {
       const category = categoryText(m.type);
-      const replacement = replacementFor(m);
+      const replacement = replacementFor(m, labels);
       const key = matchKey(m);
       const sourceBadge = m.source === 'paste'
         ? `<span class="src-badge paste">📋 ${escapeHtml(msg('badgePasted'))}</span>`
@@ -1586,6 +1783,7 @@ class ShieldUI {
       </div>`;
 
     const nRestorable = restorableCount(this.#activeEl);
+    this.#lastRestorable = nRestorable;
     const restoreHtml =
       nRestorable > 0
         ? `<button class="restore" type="button">↩ ${escapeHtml(msg('restoreOriginals'))} (${nRestorable})</button>`
@@ -1602,6 +1800,7 @@ class ShieldUI {
          <p class="muted">${escapeHtml(msg('keepTyping'))}</p>
          ${restoreHtml}${getFooter()}`;
 
+    this.#addReplyOptions(activeMatches.length > 0);
     const newListEl = this.#panel.querySelector('.list');
     if (newListEl) newListEl.scrollTop = scrollTop;
 
@@ -1633,7 +1832,7 @@ class ShieldUI {
           e.stopPropagation();
           const idx = parseInt(btn.getAttribute('data-idx') || '0', 10);
           const match = activeMatches[idx];
-          if (match) this.#accept(match, replacementFor(match), isDecoyReplacement(match));
+          if (match) this.#accept(match, replacementFor(match, labels), isDecoyReplacement(match));
         });
       });
 
@@ -1807,7 +2006,7 @@ class ShieldUI {
       ?.addEventListener('click', (e) => {
         e.stopPropagation();
         const btn = e.currentTarget as HTMLButtonElement;
-        const replyText = blockText(responseEl);
+        const replyText = blockText(responseEl, true).trim();
         const restored = restoreText(replyText);
         navigator.clipboard
           .writeText(restored)
@@ -1843,22 +2042,24 @@ class ShieldUI {
       });
     });
 
-    // Dismiss button handlers
+    // Dismiss: drop the row from this notice, closing it when nothing is left.
+    // A decoy row is only hidden here: dismissing it session-wide also hid the
+    // reply from "Restore a reply", leaving no way back to the real values.
+    // Detected values stay dismissed so they are not flagged again.
     this.#panel.querySelectorAll<HTMLButtonElement>('.rg-skip').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         const idx = parseInt(btn.getAttribute('data-idx') || '0', 10);
         const kind = btn.getAttribute('data-kind');
-        if (kind === 'decoy') {
-          const d = decoys[idx];
-          if (!d) return;
-          addResponseGuardDismissed(`DECOY:${d.alias}`);
-          refresh();
-          return;
+        const without = <T,>(list: T[], k: string): T[] => (kind === k ? list.filter((_, i) => i !== idx) : list);
+        if (kind !== 'decoy') {
+          const m = kind === 'echo' ? echoed[idx] : detected[idx];
+          if (!m) return;
+          addResponseGuardDismissed(matchKey(m));
         }
-        const m = kind === 'echo' ? echoed[idx] : detected[idx];
-        if (!m) return;
-        addResponseGuardDismissed(matchKey(m));
-        refresh();
+        const rest = { echoed: without(echoed, 'echo'), detected: without(detected, 'detected'), decoys: without(decoys, 'decoy') };
+        if (rest.echoed.length + rest.detected.length + rest.decoys.length === 0) this.#close();
+        else this.showResponseGuard(rest.echoed, rest.detected, rest.decoys, responseEl);
       });
     });
   }
@@ -1888,38 +2089,34 @@ class ShieldUI {
 
   /** Show an arbitrary short text toast (context-menu feedback etc.). */
   toastText(s: string): void {
-    if ((this.#toastEl as any).timeoutId) clearTimeout((this.#toastEl as any).timeoutId);
-    if ((this.#toastEl as any).displayTimeoutId) clearTimeout((this.#toastEl as any).displayTimeoutId);
-    this.#toastEl.textContent = s;
-    this.#toastEl.style.display = 'block';
-    (this.#toastEl as any).timeoutId = setTimeout(() => this.#toastEl.classList.add('show'), 10);
-    (this.#toastEl as any).timeoutId = setTimeout(() => {
-      this.#toastEl.classList.remove('show');
-      (this.#toastEl as any).displayTimeoutId = setTimeout(() => {
-        if (!this.#toastEl.classList.contains('show')) this.#toastEl.style.display = 'none';
-      }, 200);
-    }, 2600);
+    // Long notes stay up long enough to read.
+    this.#showToast(s, Math.max(2600, s.length * 55));
   }
 
   toast(n: number): void {
-    if ((this.#toastEl as any).timeoutId) clearTimeout((this.#toastEl as any).timeoutId);
-    if ((this.#toastEl as any).displayTimeoutId) clearTimeout((this.#toastEl as any).displayTimeoutId);
-    
-    this.#toastEl.textContent = msg('headsUp', String(n));
-    this.#toastEl.style.display = 'block';
-    
-    (this.#toastEl as any).timeoutId = setTimeout(() => {
-      this.#toastEl.classList.add('show');
-    }, 10);
-    
-    (this.#toastEl as any).timeoutId = setTimeout(() => {
-      this.#toastEl.classList.remove('show');
-      (this.#toastEl as any).displayTimeoutId = setTimeout(() => {
-        if (!this.#toastEl.classList.contains('show')) {
-          this.#toastEl.style.display = 'none';
-        }
+    this.#showToast(msg('headsUp', String(n)), 3200);
+  }
+
+  /** Show a note beside the pill, on the side with room: above it and
+   *  right-aligned by default, below it when the pill sits in the top half
+   *  (above it the send-hold warning was off-screen), left-aligned when the
+   *  pill is on the left. */
+  #showToast(text: string, ms: number): void {
+    const el = this.#toastEl as HTMLDivElement & { timeoutId?: ReturnType<typeof setTimeout>; displayTimeoutId?: ReturnType<typeof setTimeout> };
+    clearTimeout(el.timeoutId);
+    clearTimeout(el.displayTimeoutId);
+    const rect = this.#host.getBoundingClientRect();
+    el.classList.toggle('align-left', rect.left < window.innerWidth / 2);
+    el.classList.toggle('below', rect.top < window.innerHeight / 2);
+    el.textContent = text;
+    el.style.display = 'block';
+    el.timeoutId = setTimeout(() => el.classList.add('show'), 10);
+    el.timeoutId = setTimeout(() => {
+      el.classList.remove('show');
+      el.displayTimeoutId = setTimeout(() => {
+        if (!el.classList.contains('show')) el.style.display = 'none';
       }, 200);
-    }, 3200);
+    }, ms);
   }
 }
 
@@ -2154,7 +2351,7 @@ const SHIELD_SVG =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
 
 function getFooter(): string {
-  return `<div class="ft"><span class="lock">●</span> ${escapeHtml(msg('localPrivacy'))} <a href="https://sether.raevenmarket.com.ng" target="_blank" rel="noopener">sether</a>
+  return `<div class="ft"><span class="lock">●</span> ${escapeHtml(msg('localPrivacy'))} <a href="https://sether.ai" target="_blank" rel="noopener">sether</a>
     <button class="ft-composer" type="button">✎ ${escapeHtml(msg('composerOpen'))}</button></div>`;
 }
 
@@ -2164,6 +2361,7 @@ const SHIELD_CSS = `
   :host, * { box-sizing: border-box; }
   .wrap { position: relative; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
   .pill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: none; border-radius: 999px; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); color: #fff; cursor: pointer; box-shadow: 0 6px 20px -6px rgba(249,115,22,.5); transition: transform .15s; }
+  .reply-hint { font: 600 12px/1 system-ui, sans-serif; white-space: nowrap; }
   .pill:active { cursor: grabbing; }
   .pill:hover { transform: translateY(-1px); }
   .pill:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
@@ -2229,12 +2427,13 @@ const SHIELD_CSS = `
   .decoy-dot { background: #6d28d9; }
 
   /* Restore + copy-restored buttons */
-  .restore, .rg-copy-restored, .rg-restore-inplace {
+  .reply-options { max-height: 120px; overflow-y: auto; }
+  .review-reply, .restore, .rg-copy-restored, .rg-restore-inplace {
     width: 100%; height: 32px; border: 1px solid #e5e7eb; border-radius: 10px;
     background: #ffffff; color: #374151; font-weight: 600; font-size: 12px;
     cursor: pointer; transition: background-color .15s; margin-top: 8px;
   }
-  .restore:hover, .rg-copy-restored:hover, .rg-restore-inplace:hover { background: #f9fafb; border-color: #d1d5db; }
+  .review-reply:hover, .restore:hover, .rg-copy-restored:hover, .rg-restore-inplace:hover { background: #f9fafb; border-color: #d1d5db; }
   .rg-restore-inplace:disabled { opacity: .7; cursor: default; }
   
   .match-actions { display: flex; gap: 6px; align-items: center; margin-top: 2px; }
@@ -2270,8 +2469,10 @@ const SHIELD_CSS = `
   .ft a:hover { text-decoration: underline; }
   .ft-composer { display: block; width: 100%; margin-top: 8px; height: 28px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb; color: #374151; font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer; transition: background-color .15s, border-color .15s; }
   .ft-composer:hover { background: #fff7ed; border-color: #fdba74; color: #ea580c; }
-  .toast { position: absolute; right: 0; bottom: 46px; max-width: 280px; background: #111827; color: #fff; font-size: 13px; line-height: 1.4; padding: 10px 12px; border-radius: 10px; box-shadow: 0 12px 30px -10px rgba(0,0,0,.4); opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity .2s, transform .2s; display: none; }
+  .toast { position: absolute; right: 0; bottom: 46px; width: max-content; max-width: 280px; background: #111827; color: #fff; font-size: 13px; line-height: 1.4; padding: 10px 12px; border-radius: 10px; box-shadow: 0 12px 30px -10px rgba(0,0,0,.4); opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity .2s, transform .2s; display: none; }
   .toast.show { display: block; opacity: 1; transform: translateY(0); }
+  .toast.align-left { right: auto; left: 0; }
+  .toast.below { bottom: auto; top: 46px; }
   @keyframes pulse {
     0%, 100% { box-shadow: 0 6px 20px -6px rgba(239,68,68,.5); }
     50% { box-shadow: 0 6px 28px -4px rgba(239,68,68,.7); }

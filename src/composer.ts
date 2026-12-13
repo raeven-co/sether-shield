@@ -24,10 +24,12 @@ import {
   type Match,
 } from './detector.js';
 import { AliasVault } from '@raeven-co/sether/browser';
-import { containsReplacement, restoreWithPairs } from './restore-utils.js';
+import { containsReplacement, replaceWholeValue, restoreWithPairs } from './restore-utils.js';
+import { existingLabel, planLabels, straddlesAppliedLabel } from './labels.js';
 import { segmentsFor, applySwaps, appendPrompt, type Swap } from './composer-core.js';
 import {
   loadTranslations,
+  applyPageLocale,
   translate,
   builtinNameKey,
   getCustomRules,
@@ -116,6 +118,7 @@ function categoryText(type: string): string {
 
 /** Static copy tagged data-i18n / data-i18n-placeholder, as in the popup. */
 function applyStaticTranslations(): void {
+  applyPageLocale();
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((node) => {
     node.textContent = translate(node.dataset.i18n ?? '');
   });
@@ -172,19 +175,41 @@ function redactPlaceholderFor(value: string): string {
 
 // ── Replacement plan (mirrors content.ts replacementFor) ──────────────────────
 
+/** Numbered labels for this render's findings, in reading order. A label
+ *  already in the text counts as taken even when the vault has forgotten it
+ *  (pasted from an earlier session), or restore would turn both into one. */
+function labelPlan(matches: readonly Match[], text: string): Map<string, string> {
+  const ordered = [...matches].sort((a, b) => a.start - b.start);
+  return planLabels(
+    ordered,
+    (original) => existingLabel(vault, original),
+    (label) => vault.has(label) || text.includes(label),
+  );
+}
+
 /** What scrubbing inserts for a match. Watchlist terms carry their own action,
- *  which overrides the global mask/decoy mode. */
-function plan(m: Match): { replacement: string; decoy: boolean } {
+ *  which overrides the global label/decoy mode. */
+function plan(
+  m: Match,
+  labels: Map<string, string>,
+  masked: Map<string, string>,
+): { replacement: string; decoy: boolean } {
   const term = termForType(m.type);
   if (term) {
     if (term.replacement && term.replacement !== m.value) return { replacement: term.replacement, decoy: false };
     if (term.action === 'decoy') return { replacement: aliasVault.aliasFor(aliasTypeFor(m.value), m.value), decoy: true };
     if (term.action === 'redact') return { replacement: redactPlaceholderFor(m.value), decoy: false };
-    return { replacement: maskValue(m.value, aliasTypeFor(m.value)), decoy: false };
+    // A mask is shared by every value of the same shape. If this one already
+    // stands for a different value (earlier, or in this same scrub), restore
+    // would bring that one back instead: use the value's label.
+    const mask = maskValue(m.value, m.type);
+    const owner = vault.get(mask)?.original ?? masked.get(mask);
+    if (owner !== undefined && owner !== m.value) return { replacement: labels.get(m.value) ?? mask, decoy: false };
+    masked.set(mask, m.value);
+    return { replacement: mask, decoy: false };
   }
-  return aliasMode
-    ? { replacement: aliasVault.aliasFor(m.type, m.value), decoy: true }
-    : { replacement: maskValue(m.value, m.type), decoy: false };
+  if (aliasMode) return { replacement: aliasVault.aliasFor(m.type, m.value), decoy: true };
+  return { replacement: labels.get(m.value) ?? maskValue(m.value, m.type), decoy: false };
 }
 
 const keyOf = (m: Match): string => `${m.type}:${m.value}`;
@@ -208,15 +233,19 @@ function writeDraft(text: string): void {
  *  later bare "Ada Obi" goes unflagged, but once the user decided a value is
  *  sensitive, every occurrence is (same rule as the page's sweepRemaining). */
 function protect(selected: typeof findings): void {
-  if (selected.length === 0) return;
+  if (selected.length === 0 || !findingsAreCurrent()) return;
   const swaps: Swap[] = selected.map((f) => ({ start: f.match.start, end: f.match.end, replacement: f.replacement }));
   let text = applySwaps(draft.value, swaps);
   for (const f of selected) record(f.match.value, f.replacement, f.match.type, f.decoy);
-  for (const [replacement, e] of vault) {
+  // Longest original first: "Godfrey Lebo" before a bare "Godfrey", or the
+  // shorter one claims the first name and the surname goes out in clear.
+  const sweep = [...vault].sort((a, b) => b[1].original.length - a[1].original.length);
+  for (const [replacement, e] of sweep) {
     if (e.original.length < 4) continue; // too short to sweep safely ("Al", "Bo")
-    text = text.split(e.original).join(replacement);
+    text = replaceWholeValue(text, e.original, replacement);
   }
   writeDraft(text);
+  render(); // the old rows and offsets must not outlive this edit
   void saveSessionVault(vault);
   bumpStats(selected.length).catch(() => {});
   void recordHistory(selected);
@@ -317,12 +346,29 @@ function findingRow(f: (typeof findings)[number]): HTMLLIElement {
   return row;
 }
 
+/** The draft text the current findings were computed from. */
+let renderedText = '';
+
+/** Findings carry offsets into the text they came from, and the detector pass
+ *  is debounced. A click that lands first (a double-click on Scrub all, Copy
+ *  right after a paste) re-renders instead of acting on the old text: scrub
+ *  stops there, Copy and Add go on with the heads-up up to date. */
+function findingsAreCurrent(): boolean {
+  if (draft.value === renderedText) return true;
+  render();
+  return false;
+}
+
 /** Re-detect and redraw everything that depends on the draft. */
 function render(): void {
   const text = draft.value;
-  findings = detect(text)
-    .filter((m) => !isApplied(m.value) && !dismissed.has(keyOf(m)))
-    .map((match) => ({ match, ...plan(match) }));
+  renderedText = text;
+  const fresh = detect(text).filter(
+    (m) => !isApplied(m.value) && !straddlesAppliedLabel(text, m, isApplied) && !dismissed.has(keyOf(m)),
+  );
+  const labels = labelPlan(fresh, text);
+  const masked = new Map<string, string>();
+  findings = fresh.map((match) => ({ match, ...plan(match, labels, masked) }));
 
   renderHighlight(text);
   renderStatus(text);
@@ -351,7 +397,7 @@ function renderMode(): void {
   });
 }
 
-/** Swap the pasted reply's decoys and masks back to the real values. */
+/** Swap the pasted reply's labels, decoys and masks back to the real values. */
 function renderReply(): void {
   const text = replyIn.value;
   const count = text.trim() ? protectedCount(text) : 0;
@@ -398,6 +444,7 @@ async function copyText(text: string, done: string): Promise<void> {
 }
 
 async function copyPrompt(): Promise<void> {
+  findingsAreCurrent();
   if (!draft.value.trim() || !passesHeadsUp()) return;
   await copyText(draft.value, translate('composerCopied'));
 }
@@ -409,6 +456,7 @@ const INSERT_ERRORS: Record<string, string> = {
 
 /** Add the prompt to the chat box of the tab this panel sits beside. */
 async function insertPrompt(): Promise<void> {
+  findingsAreCurrent();
   if (!draft.value.trim() || !passesHeadsUp()) return;
   // The page re-reads the vault before inserting; make sure ours is in it.
   await saveSessionVault(vault);
@@ -481,6 +529,17 @@ function wire(): void {
     highlight.style.height = `${draft.offsetHeight}px`;
   }).observe(draft);
 
+  // Buttons move the moment one acts (a scrubbed row goes, Restore slides up
+  // into its place), so the second click of a double-click lands on something
+  // the user never aimed at: undoing the scrub, dismissing another finding,
+  // or passing the Copy heads-up. Only the first click of a double-click acts.
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (e.detail > 1 && (e.target as Element | null)?.closest?.('button')) e.stopPropagation();
+    },
+    true,
+  );
   document.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => void setMode(btn.dataset.mode === 'decoy'));
   });

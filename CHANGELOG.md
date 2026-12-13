@@ -1,5 +1,117 @@
 # Changelog
 
+## 0.6.2 - 2026-12-12
+
+You can now get a reply's real values back after the reply notice has
+closed. Before, the restore buttons lived only in the notice that opens when
+a reply arrives, so one click elsewhere on the page left a reply full of
+labels and no way back. This release also finds replies in Claude's and
+Gemini's current page markup, and fixes a set of smaller issues found in a
+pre-release review. No new permissions. Links now point to sether.ai.
+
+### Added
+
+- **Restore a reply, any time.** While a reply on the page still shows your
+  labels or decoys, the shield button reads **Restore a reply**. Open it and
+  each such reply is listed ("Restore options for reply 2"): show the real
+  values in place, or copy the reply with them.
+- The first time the reply notice closes on a click elsewhere, a short note
+  says restore is still on the shield button (all seven languages).
+
+### Fixed
+
+**Replies**
+
+- The AI Response Guard finds replies in Claude's and Gemini's current
+  markup, and checks a Claude reply the moment it finishes streaming.
+- A reply the chat re-rendered after you restored it (ChatGPT does when an
+  answer finishes, on hover and on edits) showed your labels again but was
+  still treated as restored, so it was no longer offered. It is offered again.
+- **×** on a row of the reply notice now removes that row and closes the
+  notice when nothing is left. Before, it did nothing visible, and the reply
+  could no longer be restored afterwards.
+- "Show real values in this reply" edits the chat's own text instead of
+  inserting new text beside it. When the chat then updated the reply, the
+  result could show a value twice with a stray tail. And when a real value
+  contained its own replacement, the restore could repeat up to 200 times.
+- "Copy reply with real values" copies the answer only, without hidden
+  screen-reader headings ("ChatGPT said:") or button text.
+- A decoy or label inside a longer word is no longer flagged or "restored"
+  mid-word. Scripts written without spaces (Chinese, Japanese, Thai) match
+  as before.
+
+**Scrubbing**
+
+- After you scrub a value, its other appearances are scrubbed too. That
+  sweep now matches whole words, so scrubbing "Mark" leaves "Marketing"
+  alone, and it takes the longest value first, so "Ada Obi" is scrubbed
+  before a bare "Ada" and the surname no longer goes out in clear.
+- Masks stay unique. When two values share a mask (`j•••@g•••.com` for two
+  different emails), the second gets its label instead, so restore brings
+  each one back to itself. This covers right-click Mask and watchlist terms
+  set to mask, in the page and in the Composer.
+- A label already in your text, such as one pasted from an earlier chat, is
+  never handed to a new value.
+- Custom rules that replace with a bracketed word number it: a rule set to
+  `[DOB]` now gives `[DOB 1]`, `[DOB 2]` instead of a label built from the
+  rule's full name.
+- Watchlist terms set to Decoy get a decoy of the same kind (a name for a
+  name, an email for an email) instead of scrambled letters.
+- With auto-redact on, **Restore originals** is no longer undone two seconds
+  later.
+- A double-click acts once. Rows and buttons move as soon as one acts, so
+  the second click used to land on whatever slid under the pointer: undoing
+  the scrub, dismissing a finding you never looked at, or getting past the
+  Composer's "still has sensitive items" hold on Copy.
+
+**Shield button, panel and toolbar**
+
+- The toolbar count drops when you dismiss a finding, and clears when you
+  remove the site from your list.
+- The panel's **Restore originals** count follows the prompt, and the
+  button goes once the prompt is sent.
+- The note that holds a send with sensitive items left is fully on screen
+  and wide enough to read, wherever the shield button sits.
+- The shield button's "Restore a reply" follows a language change without a
+  page reload.
+
+**Composer and popup**
+
+- Double-clicking **Scrub all**, or clicking Copy or Add right after a
+  paste, acts on the current text, never on findings from a moment before.
+- Arabic lays out right to left in the Composer and the popup. Prompts and
+  replies take the direction of their own text, so an English prompt in the
+  Arabic interface reads left to right, and highlights stay on the words.
+- The reply box's hint now says "labels and decoys" (all seven languages).
+- Watchlist import reads semicolon- and tab-separated files (Excel in many
+  European languages saves CSV with semicolons) and skips blank rows. A file
+  with no terms says so in your language.
+- Watchlist rows show in your chosen language as soon as the popup opens.
+
+## 0.6.1 - 2026-12-04
+
+Scrubbing now swaps each detail for a numbered label: "Mrs Comfort Okon"
+becomes `[Name 1]`, her phone `[Phone 1]`, her card `[Card 1]`. Masks
+(`A•••`) were shared by every value with the same first letter, so two
+customers could look identical to the AI and a reply could restore the wrong
+one. A label is unique per value, keeps its number all session, and restores
+exactly.
+
+### Changed
+
+- **Labels are the default replacement** in the page and the Composer. The
+  "Mask" mode button is now "Labels" (all seven languages). Decoy mode is
+  unchanged. Right-click "Mask selection" and watchlist terms set to mask
+  still mask, because that is what the user or the file asked for.
+- Labels are numbered in reading order, so the first name in a prompt is
+  `[Name 1]` even though scrubbing replaces right to left.
+
+### Fixed
+
+- A detection that starts or ends inside a label Sether already applied is
+  ignored. Labels carry digits, and the street-address heuristic could read
+  "[Address 2], Dr [Name 5] Close" as a street.
+
 ## 0.6.0 - 2026-11-06
 
 The Sether Composer: a prompt box Sether owns, in Chrome's side panel. Still

@@ -9,6 +9,7 @@ import {
   deleteRedactionRecord,
   clearRedactionHistory,
   loadTranslations,
+  applyPageLocale,
   translate,
   getCustomRules,
   addCustomRule,
@@ -28,7 +29,7 @@ import {
 
 import type { CustomRule, StatusResponse } from './types.js';
 import { isRegexSafe, categoryKey } from './detector.js';
-import { parseTermsFile, sampleTermsFile, type CustomTerm } from './terms.js';
+import { NO_TERMS_ERROR, parseTermsFile, sampleTermsFile, type CustomTerm } from './terms.js';
 import { openComposer } from './open-composer.js';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
@@ -194,6 +195,7 @@ function applyStaticTranslations(): void {
 }
 
 function renderLabels(): void {
+  applyPageLocale();
   applyStaticTranslations();
   lblProtection.textContent = translate('protectionLabel');
   lblLanguage.textContent = LANG_LABELS[langSelect.value] || 'Language';
@@ -663,7 +665,9 @@ async function init(): Promise<void> {
   applyDecoyMode(!!settings.aliasMode);
 
   // Parallel renders
-  await Promise.all([renderRules(), renderHistory(), renderSites(), renderSiteStatus()]);
+  // After loadTranslations: rendered earlier, the watchlist rows came out in
+  // the browser's language instead of the one picked here.
+  await Promise.all([renderRules(), renderHistory(), renderSites(), renderSiteStatus(), renderTerms()]);
 }
 
 // ── Event Listeners ───────────────────────────────────────────────────────────
@@ -1026,7 +1030,7 @@ termsFileIn.addEventListener('change', async () => {
     const content = await file.text();
     const { terms, errors } = parseTermsFile(content);
     if (terms.length === 0) {
-      showTermsMsg(errors[0] ?? translate('termsNoneFound'), 'error');
+      showTermsMsg(!errors[0] || errors[0] === NO_TERMS_ERROR ? translate('termsNoneFound') : errors[0], 'error');
       return;
     }
     await setCustomTerms(terms);
@@ -1037,7 +1041,5 @@ termsFileIn.addEventListener('change', async () => {
     showTermsMsg(translate('termsReadFailed'), 'error');
   }
 });
-
-renderTerms().catch(() => {});
 
 init();

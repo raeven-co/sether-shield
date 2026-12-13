@@ -92,7 +92,7 @@
     "message": "Disabled"
   },
   "maskMode": {
-    "message": "Mask"
+    "message": "Labels"
   },
   "decoyMode": {
     "message": "Decoy"
@@ -187,6 +187,14 @@
   "nothingToMask": {
     "message": "Not found in the reply"
   },
+  "replyRestoreOptions": {
+    "message": "Restore options for reply $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
   "showRealValues": {
     "message": "Show real values in this reply"
   },
@@ -200,6 +208,9 @@
   },
   "nothingToRestore": {
     "message": "Nothing to restore here"
+  },
+  "replyRestoreLater": {
+    "message": "Closed. You can still restore this reply from the Shield button."
   },
   "selectionScrubbed": {
     "message": "Replaced with $VALUE$",
@@ -633,7 +644,7 @@
     "message": "Restore a reply"
   },
   "composerReplyHint": {
-    "message": "Paste the AI's reply. Your decoys and masks turn back into the real values, on this page only."
+    "message": "Paste the AI's reply. Your labels and decoys turn back into the real values, on this page only."
   },
   "composerReplyPlaceholder": {
     "message": "Paste the reply here"

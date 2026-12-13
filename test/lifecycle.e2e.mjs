@@ -296,9 +296,10 @@ try {
   ok('watchlist: scrub applies the per-file action ([my-company])',
      afterScrub.includes('[my-company]') && !afterScrub.includes('Raeven Company'));
 
-  // ── 11. Decoy after a mask is a real decoy, not the old mask ──────────────
-  // Masks used to be stored in the same vault aliasFor() reads, so a value
-  // masked once came back as its own mask in decoy mode.
+  // ── 11. Decoy after a label is a real decoy, not the old label ────────────
+  // Masks (the default before 0.6.1) used to be stored in the same vault
+  // aliasFor() reads, so a value scrubbed once came back as its own mask in
+  // decoy mode. Labels must not regress that.
   const panelClick = (sel) => page.evaluate((s) => {
     const root = document.querySelector('#sether-shield-host')?.shadowRoot;
     const el = root?.querySelector(s);
@@ -310,7 +311,7 @@ try {
 
   await sw.evaluate(() => chrome.storage.local.set({ settings: { enabled: true, autoRedact: false, aliasMode: false } }));
   await settle();
-  ok('mask then decoy: email detected', await detectsPII(page, 'contact riley.chen@outlook.com today'));
+  ok('label then decoy: email detected', await detectsPII(page, 'contact riley.chen@outlook.com today'));
   await page.evaluate(() => {
     const root = document.querySelector('#sether-shield-host').shadowRoot;
     if (root.querySelector('.panel.show')) return; // section 9 may have left it open
@@ -320,17 +321,17 @@ try {
   await settle(300);
   await panelClick('.scrub');
   await settle(400);
-  ok('mask then decoy: mask applied', (await promptText()).includes('r•••@o•••.com'));
+  ok('label then decoy: numbered label applied', (await promptText()).includes('[Email 1]'));
   await panelClick('.restore');
   await settle(400);
-  ok('mask then decoy: restore brings the original back', (await promptText()).includes('riley.chen@outlook.com'));
+  ok('label then decoy: restore brings the original back', (await promptText()).includes('riley.chen@outlook.com'));
   await panelClick('.mode-btn[data-mode="decoy"]');
   await settle(200);
   await panelClick('.scrub');
   await settle(400);
-  const decoyAfterMask = await promptText();
-  ok('mask then decoy: decoy mode inserts a decoy, not the earlier mask',
-     /\S+@example\.(com|org|net)/.test(decoyAfterMask) && !decoyAfterMask.includes('•••'));
+  const decoyAfterLabel = await promptText();
+  ok('label then decoy: decoy mode inserts a decoy, not the earlier label',
+     /\S+@example\.(com|org|net)/.test(decoyAfterLabel) && !decoyAfterLabel.includes('[Email'));
 
   // ── 12. Right-click keeps edge whitespace of the selection ────────────────
   await page.evaluate(() => {
@@ -409,6 +410,30 @@ try {
   const guardText = () => chat.evaluate(() =>
     document.querySelector('#sether-shield-host')?.shadowRoot?.querySelector('.panel.show')?.textContent ?? '');
   ok('guard: opens for a decoy echoed in a reply', /decoys appeared/i.test(await guardText()));
+  await chat.click('#search');
+  ok('guard: clicking outside closes the automatic notice', (await guardText()) === '');
+  await settle(100);
+  ok('guard: closing the notice says where the restore buttons went',
+     /still restore this reply/i.test(await chat.evaluate(() =>
+       document.querySelector('#sether-shield-host')?.shadowRoot?.querySelector('.toast.show')?.textContent ?? '')));
+  const restoreHint = () => chat.evaluate(() => {
+    const el = document.querySelector('#sether-shield-host')?.shadowRoot?.querySelector('.reply-hint');
+    return el?.getClientRects().length ? el.textContent : '';
+  });
+  ok('guard: a visible hint on the closed Shield contains only the action name',
+     (await restoreHint()) === 'Restore a reply');
+  await chat.evaluate(() => document.querySelector('#sether-shield-host').shadowRoot.querySelector('.pill').focus());
+  await chat.keyboard.press('Enter');
+  ok('guard: the restore options can be opened from the keyboard', /Restore options for reply/i.test(await guardText()));
+  const replyChoices = () => chat.evaluate(() => Array.from(
+    document.querySelector('#sether-shield-host')?.shadowRoot?.querySelectorAll('.panel.show .review-reply') ?? [],
+    (button) => button.textContent,
+  ));
+  ok('guard: reopening offers one action for the nested assistant reply',
+     (await replyChoices()).join() === 'Restore options for reply 1');
+  await shieldClick(chat, '.review-reply');
+  ok('guard: revisiting offers both show and copy',
+     /Show real values/.test(await guardText()) && /Copy reply with real values/.test(await guardText()));
   await shieldClick(chat, '.rg-restore-inplace');
   await settle(300);
   ok('guard: show real values restores the reply in place',
@@ -416,12 +441,40 @@ try {
   await chat.evaluate(() => document.getElementById('thread').appendChild(document.createElement('span')));
   await settle(1500);
   ok('guard: restored reply is not re-flagged as leaked PII', !/Detected in reply/i.test(await guardText()));
+  ok('guard: the hint goes away once the last reply is restored', (await restoreHint()) === '');
   await chat.mouse.click(700, 600);
   await settle(300);
   await chat.click('#composer');
   await chat.keyboard.type(' next question');
   await settle(1500);
   ok('guard: stays closed while the user types the next prompt', (await guardText()) === '');
+  await shieldClick(chat, '.pill');
+  ok('guard: a restored reply is no longer offered', (await replyChoices()).length === 0);
+  await chat.click('#search');
+
+  // ── 15a. The chat re-renders a restored reply ────────────────────────────
+  // ChatGPT re-renders a reply's text (stream end, hover, edits): the decoy is
+  // back on screen while the reply still carried the restored mark, so it was
+  // never offered again and the user had no way back to the real values.
+  await chat.evaluate((decoy) => {
+    const p = document.querySelector('[data-message-author-role="assistant"] p');
+    p.replaceWith(Object.assign(document.createElement('p'), { textContent: `I will write to ${decoy} today.` }));
+  }, decoyEmail);
+  await settle(1500);
+  ok('guard: a re-rendered restored reply gets the hint back', (await restoreHint()) === 'Restore a reply');
+  await shieldClick(chat, '.pill');
+  ok('guard: a re-rendered restored reply is offered again',
+     (await replyChoices()).join() === 'Restore options for reply 1');
+  await shieldClick(chat, '.review-reply');
+  await shieldClick(chat, '.rg-restore-inplace');
+  await settle(300);
+  ok('guard: a re-rendered restored reply restores again',
+     (await chat.evaluate(() => document.getElementById('thread').textContent)).includes('emory@gmail.com'));
+  await chat.click('#search');
+  await settle(100);
+  ok('guard: the restore tip shows once per page, not on every close',
+     await chat.evaluate(() =>
+       !document.querySelector('#sether-shield-host')?.shadowRoot?.querySelector('.toast.show')));
 
   // ── 15b. Response guard with ChatGPT's 2026-10 markup ────────────────────
   // data-message-author-role and .markdown.prose are gone; turns are keyed
@@ -445,7 +498,23 @@ try {
   }, decoyEmail);
   await settle(1500);
   ok('guard (2026-10 markup): opens for a decoy echoed in a reply', /decoys appeared/i.test(await guardText()));
+  await chat.evaluate((alias) => {
+    const next = document.createElement('article');
+    next.id = 'other-restorable-reply';
+    next.setAttribute('data-content-search-unit-key', 'fallback-turn-3:1:assistant');
+    next.textContent = `The other reply mentions ${alias}.`;
+    document.getElementById('thread').append(next);
+  }, decoyEmail);
+  await settle(1200);
+  await chat.click('#search');
+  await shieldClick(chat, '.pill');
+  ok('guard: multiple replies can be revisited, newest first, without listing user turns',
+     (await replyChoices()).join('|') === 'Restore options for reply 3|Restore options for reply 2');
+  await shieldClick(chat, '.review-reply:last-child');
   await shieldClick(chat, '.rg-restore-inplace');
+  ok('guard: selecting an older reply leaves the other reply protected',
+     (await chat.$eval('#other-restorable-reply', el => el.textContent)).includes(decoyEmail));
+  await chat.$eval('#other-restorable-reply', el => el.remove());
   await settle(300);
   ok('guard (2026-10 markup): show real values restores the split reply in place',
      (await chat.evaluate(() => document.getElementById('reply-2026').textContent)).includes('emory@gmail.com'));
@@ -492,6 +561,43 @@ try {
   ok('list reply: the decoy phone is listed as a decoy', /decoys appeared/i.test(listGuard));
   ok('list reply: the decoy phone is not also flagged as detected', !/Detected in reply/i.test(listGuard));
   await chat.close();
+
+  // ── 15d. Claude and Gemini reply markup ──────────────────────────────────
+  // Claude's 2026-10 redesign dropped .font-claude-*: a reply is the
+  // [data-testid="assistant-message"] element, and data-is-streaming flips to
+  // "false" when it is done. Gemini nests the answer in model-response >
+  // message-content. Each runs in a fresh tab so reply numbering starts at 1.
+  for (const site of ['claude', 'gemini']) {
+    const pg = await browser.newPage();
+    await pg.goto(`${ORIGIN}/chat`, { waitUntil: 'domcontentloaded' });
+    await settle(1200);
+    const panel = () => pg.evaluate(() =>
+      document.querySelector('#sether-shield-host')?.shadowRoot?.querySelector('.panel.show')?.textContent ?? '');
+    await pg.evaluate((kind, decoy) => {
+      document.getElementById('thread').insertAdjacentHTML('beforeend', kind === 'claude'
+        ? `<div data-testid="user-message">hello</div>
+           <div data-testid="assistant-message" data-is-streaming="true"><h2 class="sr-only">Claude responded</h2>
+             <div class="standard-markdown"><p id="answer"></p></div></div>`
+        : `<user-query>hello</user-query>
+           <model-response><h6 class="cdk-visually-hidden">Gemini said</h6>
+             <message-content><div class="markdown markdown-main-panel"><p id="answer"></p></div></message-content></model-response>`);
+      document.getElementById('answer').textContent = `Write to ${decoy} today.`;
+    }, site, decoyEmail);
+    await settle(1500);
+    if (site === 'claude') {
+      ok('claude: the guard waits while the reply is streaming', (await panel()) === '');
+      // The flip alone, with no other change on the page.
+      await pg.evaluate(() =>
+        document.querySelector('[data-testid="assistant-message"]').setAttribute('data-is-streaming', 'false'));
+      await settle(1500);
+    }
+    ok(`${site}: the guard opens for a decoy echoed in a reply`, /decoys appeared/i.test(await panel()));
+    await shieldClick(pg, '.rg-restore-inplace');
+    await settle(300);
+    ok(`${site}: show real values restores the reply in place`,
+       (await pg.$eval('#answer', (el) => el.textContent)).includes('emory@gmail.com'));
+    await pg.close();
+  }
 
   // ── 16. Popup makes zero network requests ─────────────────────────────────
   const extId = new URL(sw.url()).host;

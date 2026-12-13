@@ -92,7 +92,7 @@
     "message": "Redação automática desativada"
   },
   "maskMode": {
-    "message": "Mascarar"
+    "message": "Rótulos"
   },
   "decoyMode": {
     "message": "Isca"
@@ -184,6 +184,14 @@
   "nothingToMask": {
     "message": "Não encontrado na resposta"
   },
+  "replyRestoreOptions": {
+    "message": "Opções de restauração para a resposta $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
   "showRealValues": {
     "message": "Mostrar os valores reais nesta resposta"
   },
@@ -197,6 +205,9 @@
   },
   "nothingToRestore": {
     "message": "Nada para restaurar aqui"
+  },
+  "replyRestoreLater": {
+    "message": "Fechado. Você ainda pode restaurar esta resposta pelo botão do Shield."
   },
   "selectionScrubbed": {
     "message": "Substituído por $VALUE$",
@@ -630,7 +641,7 @@
     "message": "Restaurar uma resposta"
   },
   "composerReplyHint": {
-    "message": "Cole a resposta da IA. Suas iscas e máscaras voltam a ser os valores reais, só nesta página."
+    "message": "Cole a resposta da IA. Seus rótulos e iscas voltam a ser os valores reais, só nesta página."
   },
   "composerReplyPlaceholder": {
     "message": "Cole a resposta aqui"

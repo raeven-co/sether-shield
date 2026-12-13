@@ -3,7 +3,7 @@
 > Catches personal data in your prompt **before** it reaches ChatGPT, Claude, or
 > Gemini. 100% local, nothing leaves your browser.
 
-The consumer/zero-code front door to [Sether](https://sether.raevenmarket.com.ng). The
+The consumer/zero-code front door to [Sether](https://sether.ai). The
 npm library and the hosted gateway protect *your app's* traffic; Sether Shield
 protects *you* when you paste into a public AI tool. It's the growth funnel: a
 viral, useful, honest demo of the core idea that drives B2B inbound.
@@ -18,7 +18,7 @@ This is the **Grammarly pattern**, not a network proxy:
   addresses, dates of birth, passwords, and API keys — OpenAI / AWS / GitHub /
   Slack / Stripe / prose-labelled) as you type.
 - A floating shield shows a live count; one click **scrubs** the PII — either
-  into masks (`e•••@g•••.com`) or, in **Decoy mode** (0.4.0), into realistic
+  into numbered labels (`[Name 1]`, `[Phone 1]`, 0.6.1) or, in **Decoy mode** (0.4.0), into realistic
   fakes: names become John Doe-style names, phones become officially-fictional
   numbers, emails move to example.com. The 🎭 button on each detection offers
   suggestion chips so you pick the decoy you like; the same value always gets
@@ -31,6 +31,8 @@ This is the **Grammarly pattern**, not a network proxy:
   offers **Show real values in this reply** (restores them in place,
   display-only — matching is whitespace-tolerant, so a decoy the renderer
   split across lines still restores) and **Copy reply with real values**.
+  Closed it? The shield button reads **Restore a reply** while any reply on
+  the page still holds your labels or decoys; click it to get them back.
 - **Right-click any selected text** in the prompt box → Sether Shield →
   redact (`[redacted-N]`), mask, or swap for a decoy. Same vault, same restore.
 - **My Watchlist** (popup → Rules): download the sample CSV, fill in your own
@@ -48,7 +50,7 @@ and a site redesign can break it overnight (ChatGPT's, October 2026). The
 composer is a prompt box Sether owns, in Chrome's side panel:
 
 - Write or paste the prompt there. Same detector, rules, watchlist and
-  Mask/Decoy mode; flagged values are highlighted in place.
+  Labels/Decoy mode; flagged values are highlighted in place.
 - Scrub, then **Copy safe prompt** or **Add to chat box** (appends to the
   tab beside the panel, allowlisted sites only). That one write is the only
   time it touches the site.

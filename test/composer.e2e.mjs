@@ -156,6 +156,7 @@ try {
   await settle(400);
   let d = await draftOf(c);
   ok('mask: no real value left', !d.includes('chidi.okafor@gmail.com') && !d.includes('08031234567') && !d.includes('Chidi Okafor'));
+  ok('labels: numbered labels in reading order', d.includes('[Email 1]') && d.includes('[Phone 1]'));
   ok('mask: nothing left to flag', (await c.$$eval('#findings .match-row', (r) => r.length)) === 0);
   ok('mask: status shows 3 protected', (await shown(c, '#status')).includes('3 protected'));
   ok('mask: protected values highlighted', (await c.$$eval('#highlight mark.safe', (m) => m.length)) === 3);

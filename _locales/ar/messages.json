@@ -92,7 +92,7 @@
     "message": "التنقيح التلقائي مُعطّل"
   },
   "maskMode": {
-    "message": "إخفاء"
+    "message": "تسميات"
   },
   "decoyMode": {
     "message": "تمويه"
@@ -184,6 +184,14 @@
   "nothingToMask": {
     "message": "غير موجود في الرد"
   },
+  "replyRestoreOptions": {
+    "message": "خيارات الاستعادة للرد $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
   "showRealValues": {
     "message": "إظهار القيم الحقيقية في هذا الرد"
   },
@@ -197,6 +205,9 @@
   },
   "nothingToRestore": {
     "message": "لا شيء لاستعادته هنا"
+  },
+  "replyRestoreLater": {
+    "message": "تم الإغلاق. لا يزال بإمكانك استعادة هذا الرد من زر Shield."
   },
   "selectionScrubbed": {
     "message": "تم الاستبدال بـ $VALUE$",
@@ -630,7 +641,7 @@
     "message": "استعادة رد"
   },
   "composerReplyHint": {
-    "message": "الصق رد الذكاء الاصطناعي. تعود بياناتك التمويهية والمخفية إلى القيم الحقيقية، في هذه الصفحة فقط."
+    "message": "الصق رد الذكاء الاصطناعي. تعود تسمياتك وبياناتك التمويهية إلى القيم الحقيقية، في هذه الصفحة فقط."
   },
   "composerReplyPlaceholder": {
     "message": "الصق الرد هنا"

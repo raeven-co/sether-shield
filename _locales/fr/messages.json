@@ -92,7 +92,7 @@
     "message": "Masquage automatique désactivé"
   },
   "maskMode": {
-    "message": "Masquer"
+    "message": "Étiquettes"
   },
   "decoyMode": {
     "message": "Leurre"
@@ -184,6 +184,14 @@
   "nothingToMask": {
     "message": "Introuvable dans la réponse"
   },
+  "replyRestoreOptions": {
+    "message": "Options de restauration de la réponse $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
   "showRealValues": {
     "message": "Afficher les vraies valeurs dans cette réponse"
   },
@@ -197,6 +205,9 @@
   },
   "nothingToRestore": {
     "message": "Rien à restaurer ici"
+  },
+  "replyRestoreLater": {
+    "message": "Fermé. Vous pouvez toujours restaurer cette réponse depuis le bouton Shield."
   },
   "selectionScrubbed": {
     "message": "Remplacé par $VALUE$",
@@ -630,7 +641,7 @@
     "message": "Restaurer une réponse"
   },
   "composerReplyHint": {
-    "message": "Collez la réponse de l'IA. Vos leurres et masques redeviennent les vraies valeurs, sur cette page uniquement."
+    "message": "Collez la réponse de l'IA. Vos étiquettes et leurres redeviennent les vraies valeurs, sur cette page uniquement."
   },
   "composerReplyPlaceholder": {
     "message": "Collez la réponse ici"

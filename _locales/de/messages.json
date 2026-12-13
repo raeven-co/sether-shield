@@ -92,7 +92,7 @@
     "message": "Automatisches Schwärzen aus"
   },
   "maskMode": {
-    "message": "Maskieren"
+    "message": "Platzhalter"
   },
   "decoyMode": {
     "message": "Köder"
@@ -184,6 +184,14 @@
   "nothingToMask": {
     "message": "In der Antwort nicht gefunden"
   },
+  "replyRestoreOptions": {
+    "message": "Wiederherstellungsoptionen für Antwort $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
   "showRealValues": {
     "message": "Echte Werte in dieser Antwort anzeigen"
   },
@@ -197,6 +205,9 @@
   },
   "nothingToRestore": {
     "message": "Hier gibt es nichts wiederherzustellen"
+  },
+  "replyRestoreLater": {
+    "message": "Geschlossen. Diese Antwort lässt sich weiter über die Shield-Schaltfläche wiederherstellen."
   },
   "selectionScrubbed": {
     "message": "Ersetzt durch $VALUE$",
@@ -630,7 +641,7 @@
     "message": "Antwort wiederherstellen"
   },
   "composerReplyHint": {
-    "message": "Fügen Sie die Antwort der KI ein. Ihre Köder und Masken werden wieder zu den echten Werten, nur auf dieser Seite."
+    "message": "Fügen Sie die Antwort der KI ein. Ihre Platzhalter und Köder werden wieder zu den echten Werten, nur auf dieser Seite."
   },
   "composerReplyPlaceholder": {
     "message": "Antwort hier einfügen"

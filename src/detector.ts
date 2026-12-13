@@ -69,6 +69,15 @@ const FRIENDLY: Record<string, string> = {
 /** Map of custom/built-in rule IDs to their friendly display names. */
 export const customRuleNames = new Map<string, string>();
 
+/** Rule ID → the word inside a bracketed replacement ("[DOB]" → "DOB"). */
+const customRuleTokens = new Map<string, string>();
+
+/** The word a rule's own replacement asks for, so a rule set to "[DOB]"
+ *  scrubs to [DOB 1]. Undefined for other types and unbracketed replacements. */
+export function ruleLabelWord(type: string): string | undefined {
+  return type.startsWith('CUSTOM:') ? customRuleTokens.get(type.slice(7)) : undefined;
+}
+
 export function labelFor(type: string): string {
   if (type.startsWith('CUSTOM:')) {
     const id = type.slice(7);
@@ -308,8 +317,11 @@ export function applyCustomTerms(terms: CustomTerm[]): void {
 /** Call this after loading CustomRule[] from storage to update the live detector set. */
 export function applyCustomRules(rules: CustomRule[]): void {
   customRuleNames.clear();
+  customRuleTokens.clear();
   for (const r of rules) {
     customRuleNames.set(r.id, r.name);
+    const token = /^\[([^[\]\n]{1,32})\]$/.exec((r.replacement ?? '').trim())?.[1]?.trim();
+    if (token) customRuleTokens.set(r.id, token);
   }
 
   customDetectors = rules
@@ -361,8 +373,14 @@ function looksLikeName(s: string): boolean {
  *  (watchlist terms, right-click selections): re-detect to see whether the
  *  value IS a known PII shape, else fall back to NAME for name-looking text. */
 export function aliasTypeFor(value: string): string {
-  const inner = detect(value);
-  const whole = inner.find((m) => m.value.trim() === value.trim());
+  // Built-in shapes only. The watchlist term (or a custom rule) always matched
+  // its own value first, so a name or email never read as one and its decoy
+  // came out shape-scrambled ("Godfrey Lebo" → "Mgzcnxb Mtkc").
+  const inner: Match[] = [];
+  for (const d of DETECTORS) {
+    for (const m of d.detect(value)) inner.push({ type: d.type, value: m.value, start: m.start, end: m.end });
+  }
+  const whole = resolveOverlaps(inner).find((m) => m.value.trim() === value.trim());
   if (whole) return whole.type;
   if (looksLikeName(value)) return 'NAME';
   return 'SELECTION'; // unknown → shape-preserving randomisation in the engine

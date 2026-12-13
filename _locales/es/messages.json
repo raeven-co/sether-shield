@@ -92,7 +92,7 @@
     "message": "Redacción automática desactivada"
   },
   "maskMode": {
-    "message": "Enmascarar"
+    "message": "Etiquetas"
   },
   "decoyMode": {
     "message": "Señuelo"
@@ -184,6 +184,14 @@
   "nothingToMask": {
     "message": "No se encontró en la respuesta"
   },
+  "replyRestoreOptions": {
+    "message": "Opciones de restauración para la respuesta $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
   "showRealValues": {
     "message": "Mostrar los valores reales en esta respuesta"
   },
@@ -197,6 +205,9 @@
   },
   "nothingToRestore": {
     "message": "Nada que restaurar aquí"
+  },
+  "replyRestoreLater": {
+    "message": "Cerrado. Aún puedes restaurar esta respuesta desde el botón de Shield."
   },
   "selectionScrubbed": {
     "message": "Reemplazado por $VALUE$",
@@ -630,7 +641,7 @@
     "message": "Restaurar una respuesta"
   },
   "composerReplyHint": {
-    "message": "Pega la respuesta de la IA. Tus señuelos y máscaras vuelven a ser los valores reales, solo en esta página."
+    "message": "Pega la respuesta de la IA. Tus etiquetas y señuelos vuelven a ser los valores reales, solo en esta página."
   },
   "composerReplyPlaceholder": {
     "message": "Pega la respuesta aquí"
