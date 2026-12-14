@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
 import { readdirSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { grantPro } from './pro-fixture.mjs';
 
 // Defaults to the repo. Set EXT_PATH to an unzipped store package to verify the
 // artifact you are about to submit, rather than the working tree it came from.
@@ -151,6 +152,7 @@ async function detectsPII(page, text) {
 
 try {
   const sw = await serviceWorker();
+  await grantPro(sw); // decoy and watchlist checks are Pro features
 
   // ── 1. Off-allowlist origin: nothing injected ───────────────────────────────
   await setAllowedSites(sw, ['https://chatgpt.com']);

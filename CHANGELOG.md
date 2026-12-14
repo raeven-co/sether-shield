@@ -1,11 +1,45 @@
 # Changelog
 
-## 0.7.0 - 2026-12-13
+## 0.7.0 - 2026-12-14
 
 Screenshots and documents carry the same personal data prompts do. Sether now
 reads them on your device and covers what it finds before they reach an AI.
 The reading engines (Tesseract OCR and Mozilla's PDF.js) ship inside the
-extension. Nothing is uploaded and there are still no network calls.
+extension, so nothing is uploaded. This release also starts Sether Pro.
+Free makes no network calls; Pro's activation and renewal are the only ones.
+
+### Sether Pro
+
+The paid features are fixed for this release. Everything else stays free,
+with no account.
+
+- **Pro:** realistic decoys (Decoy mode, the panel's *Pick a decoy*,
+  right-click *Swap for a decoy*, the Composer, and decoy covers on files);
+  adding, importing or editing watchlist terms; adding or editing custom
+  rules; images and documents (the Composer's file view and the in-page file
+  check).
+- **Free:** detection, numbered labels, masks, redaction, the Composer for
+  text, and restoring every label, mask and decoy in replies. Watchlist terms
+  and rules you already have keep protecting you; a watchlist term set to
+  decoy is masked instead.
+- Each Pro feature says so where it is, with a link to start the free 7-day
+  trial at sether.ai/account. Nothing is switched off silently.
+- **Activation:** paste the code from your sether.ai account into the new
+  *Sether Pro* card in the popup. Shield sends one request to
+  `https://sether.ai/api/tool-access/activate` carrying only the code (as a
+  bearer token) and `{"product":"shield"}`: no cookies, no referrer, no page
+  data. The answer is a pass signed by sether.ai; Shield checks the signature
+  against a key built into the extension, so a pass edited in storage is
+  refused.
+- **Renewal:** a pass lasts up to seven days, never past the trial or paid
+  period. While Shield is in use it renews when under two days remain, at
+  most every 12 hours. If renewal fails, Pro keeps working until the pass
+  runs out, then pauses (the popup says why) until a renewal succeeds.
+  *Check again* renews now; *Remove from this browser* deletes the code and
+  pass.
+- The code and pass are kept in `chrome.storage.local`. The background
+  worker is the only part of the extension that can make the request; the
+  package build refuses to ship if any other bundle could reach the network.
 
 ### Added
 
@@ -42,9 +76,10 @@ extension. Nothing is uploaded and there are still no network calls.
 - New permission: `offscreen`, for the hidden page that reads files for the
   in-page check. Chrome shows no warning for it.
 - The extension's own pages may run the bundled WebAssembly
-  (`'wasm-unsafe-eval'`) and read the extension's own files
-  (`connect-src 'self'`, was `'none'`). Nothing outside the extension can be
-  fetched.
+  (`'wasm-unsafe-eval'`) and read the extension's own files and sether.ai
+  (`connect-src 'self' https://sether.ai`, was `'none'`), for Pro activation
+  only. Nothing else outside the extension can be fetched. No new install
+  warning: the existing site access already covers sether.ai.
 - The package grows to about 6.5 MB, mostly the OCR engine and its English
   model.
 - A hand-picked value Sether cannot name is labelled `[Item 1]` (was
@@ -54,6 +89,8 @@ extension. Nothing is uploaded and there are still no network calls.
 
 - In the Arabic layout, phone numbers and other values in the Composer's
   lists read left to right ("+234 801 234 5678", not reversed).
+- The popup's footer now says files stay in the browser too: "Your prompts
+  and files never leave your browser. No telemetry."
 
 ### Limits
 

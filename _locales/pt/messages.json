@@ -77,7 +77,7 @@
     "message": "Atalho: Alt+Shift+S"
   },
   "footerPrivacy": {
-    "message": "100% local. Nenhum dado sai do seu navegador."
+    "message": "Seus prompts e arquivos nunca saem do seu navegador. Sem telemetria."
   },
   "footerPartOf": {
     "message": "Parte de"
@@ -939,5 +939,93 @@
         "content": "$1"
       }
     }
+  },
+  "proTitle": {
+    "message": "Sether Pro"
+  },
+  "proBadge": {
+    "message": "Pro"
+  },
+  "proStateFree": {
+    "message": "Grátis"
+  },
+  "proStateTrial": {
+    "message": "Teste até $DATE$",
+    "placeholders": {
+      "DATE": {
+        "content": "$1"
+      }
+    }
+  },
+  "proStatePro": {
+    "message": "Pro até $DATE$",
+    "placeholders": {
+      "DATE": {
+        "content": "$1"
+      }
+    }
+  },
+  "proStatePaused": {
+    "message": "Em pausa"
+  },
+  "proHintFree": {
+    "message": "A versão grátis não precisa de conta e nunca contata a Sether. O Pro adiciona iscas, sua própria lista de vigilância e regras, e imagens e documentos."
+  },
+  "proCodePlaceholder": {
+    "message": "Cole seu código de ativação"
+  },
+  "proActivate": {
+    "message": "Ativar"
+  },
+  "proChecking": {
+    "message": "Verificando…"
+  },
+  "proGetCode": {
+    "message": "Obtenha um código ou comece o teste grátis de 7 dias"
+  },
+  "proCheckAgain": {
+    "message": "Verificar de novo"
+  },
+  "proRemove": {
+    "message": "Remover deste navegador"
+  },
+  "proActivated": {
+    "message": "O Pro está ativo."
+  },
+  "proRemoved": {
+    "message": "Removido deste navegador. A versão grátis continua funcionando."
+  },
+  "proErrInvalid": {
+    "message": "Esse código não foi aceito. Crie um novo na sua conta Sether."
+  },
+  "proErrNetwork": {
+    "message": "Não foi possível acessar sether.ai. Verifique sua conexão e tente de novo."
+  },
+  "proErrNotPro": {
+    "message": "Esta conta não tem teste nem período Pro ativos."
+  },
+  "proErrFailed": {
+    "message": "A ativação não funcionou. Tente de novo em um minuto."
+  },
+  "proPausedNote": {
+    "message": "O Pro está em pausa porque a Sether não conseguiu renová-lo. A versão grátis continua funcionando."
+  },
+  "proNeedDecoy": {
+    "message": "As iscas fazem parte do Sether Pro."
+  },
+  "proNeedWatchlist": {
+    "message": "Importar uma lista de vigilância faz parte do Sether Pro. Os termos que você já tem continuam protegendo você."
+  },
+  "proNeedRules": {
+    "message": "Adicionar ou editar regras faz parte do Sether Pro. As regras que você já tem continuam funcionando."
+  },
+  "proNeedFiles": {
+    "message": "Imagens e documentos fazem parte do Sether Pro."
+  },
+  "proStartTrial": {
+    "message": "Começar o teste grátis de 7 dias"
+  },
+  "proFilesUnchecked": {
+    "message": "O Sether não verificou este arquivo: imagens e documentos precisam do Sether Pro."
   }
 }

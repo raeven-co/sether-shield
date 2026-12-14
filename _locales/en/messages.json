@@ -77,7 +77,7 @@
     "message": "Shortcut: Alt+Shift+S"
   },
   "footerPrivacy": {
-    "message": "100% local. No data leaves your browser. No telemetry."
+    "message": "Your prompts and files never leave your browser. No telemetry."
   },
   "footerPartOf": {
     "message": "Part of"
@@ -942,5 +942,93 @@
         "content": "$1"
       }
     }
+  },
+  "proTitle": {
+    "message": "Sether Pro"
+  },
+  "proBadge": {
+    "message": "Pro"
+  },
+  "proStateFree": {
+    "message": "Free"
+  },
+  "proStateTrial": {
+    "message": "Trial until $DATE$",
+    "placeholders": {
+      "DATE": {
+        "content": "$1"
+      }
+    }
+  },
+  "proStatePro": {
+    "message": "Pro until $DATE$",
+    "placeholders": {
+      "DATE": {
+        "content": "$1"
+      }
+    }
+  },
+  "proStatePaused": {
+    "message": "Paused"
+  },
+  "proHintFree": {
+    "message": "Free needs no account and never contacts Sether. Pro adds decoys, your own watchlist and rules, and images and documents."
+  },
+  "proCodePlaceholder": {
+    "message": "Paste your activation code"
+  },
+  "proActivate": {
+    "message": "Activate"
+  },
+  "proChecking": {
+    "message": "Checking…"
+  },
+  "proGetCode": {
+    "message": "Get a code or start the free 7-day trial"
+  },
+  "proCheckAgain": {
+    "message": "Check again"
+  },
+  "proRemove": {
+    "message": "Remove from this browser"
+  },
+  "proActivated": {
+    "message": "Pro is on."
+  },
+  "proRemoved": {
+    "message": "Removed from this browser. Free keeps working."
+  },
+  "proErrInvalid": {
+    "message": "That code wasn't accepted. Create a new one on your Sether account."
+  },
+  "proErrNetwork": {
+    "message": "Couldn't reach sether.ai. Check your connection and try again."
+  },
+  "proErrNotPro": {
+    "message": "This account has no active trial or Pro period."
+  },
+  "proErrFailed": {
+    "message": "Activation didn't work. Try again in a minute."
+  },
+  "proPausedNote": {
+    "message": "Pro is paused because Sether couldn't renew it. Free keeps working."
+  },
+  "proNeedDecoy": {
+    "message": "Decoys are part of Sether Pro."
+  },
+  "proNeedWatchlist": {
+    "message": "Importing a watchlist is part of Sether Pro. Terms you already have keep protecting you."
+  },
+  "proNeedRules": {
+    "message": "Adding or editing rules is part of Sether Pro. Rules you already have keep working."
+  },
+  "proNeedFiles": {
+    "message": "Images and documents are part of Sether Pro."
+  },
+  "proStartTrial": {
+    "message": "Start the free 7-day trial"
+  },
+  "proFilesUnchecked": {
+    "message": "Sether didn't check this file: images and documents need Sether Pro."
   }
 }

@@ -8,9 +8,10 @@
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
-    "test": "node test/detector.test.mjs && node test/decoy-restore.test.mjs && node test/terms.test.mjs && node test/composer.test.mjs && node test/labels.test.mjs && node test/fixes-062.test.mjs && node test/fixes-063.test.mjs && node test/files.test.mjs",
-    "test:e2e": "node test/lifecycle.e2e.mjs && node test/composer.e2e.mjs && node test/fixes-062.e2e.mjs && node test/fixes-063.e2e.mjs && node test/files.e2e.mjs && node test/file-check.e2e.mjs",
-    "package": "npm run build && node package.mjs"
+    "test": "node test/detector.test.mjs && node test/decoy-restore.test.mjs && node test/terms.test.mjs && node test/composer.test.mjs && node test/labels.test.mjs && node test/fixes-062.test.mjs && node test/fixes-063.test.mjs && node test/files.test.mjs && node test/pro.test.mjs",
+    "test:e2e": "node test/build-test.mjs && node test/lifecycle.e2e.mjs && node test/composer.e2e.mjs && node test/fixes-062.e2e.mjs && node test/fixes-063.e2e.mjs && node test/files.e2e.mjs && node test/file-check.e2e.mjs && node test/pro.e2e.mjs",
+    "package": "npm run build && node package.mjs",
+    "build:test": "node test/build-test.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.287",

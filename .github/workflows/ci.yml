@@ -48,16 +48,17 @@ jobs:
           fi
           echo "OK — locales in sync."
 
-      - name: Guard — no network calls in shipped bundles
-        # Sether Shield is "100% local". Fail the build if a fetch/XHR/WebSocket
-        # or remote-host reference ever sneaks into a shipped bundle.
+      - name: Guard — no network calls in page bundles
+        # Prompt text and files stay on the device. Pages never call out; the
+        # background worker's one request (Sether Pro activation, to sether.ai)
+        # and the OCR worker's packaged-model load are checked by package.mjs.
         run: |
           if grep -nE "fetch\(|XMLHttpRequest|WebSocket|navigator\.sendBeacon|new Image\(" \
-              dist/content.js dist/popup.js dist/background.js; then
-            echo "::error::Network-capable call found in shipped bundle — Sether Shield must stay 100% local."
+              dist/content.js dist/popup.js dist/composer.js dist/offscreen.js; then
+            echo "::error::Network-capable call found in a page bundle — prompt text and files must stay local."
             exit 1
           fi
-          echo "OK — no network calls in dist."
+          echo "OK — no network calls in page bundles."
 
       - name: Package extension zip
         # Single source of truth for the file list — derived from manifest.json.

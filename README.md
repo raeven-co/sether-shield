@@ -88,19 +88,43 @@ Limits: OCR reads printed text in English and other Latin-script languages
 best; handwriting, very small or low-contrast text and photos at an angle can
 be missed, which is why the preview and the click-to-cover exist.
 
+### Sether Pro (0.7.0)
+
+Free needs no account and makes no network calls: detection, numbered labels,
+masks, redaction, the Composer for text, and restoring every label, mask and
+decoy in replies. Watchlist terms and rules you already have keep working.
+
+Pro, fixed for this release: realistic decoys (page, right-click, Composer,
+decoy covers on files), adding/importing/editing watchlist terms,
+adding/editing custom rules, and images and documents. Each Pro feature says
+so where it is, with a link to the free 7-day trial.
+
+Activation is the popup's *Sether Pro* card: paste the code from
+sether.ai/account. The background worker (`src/background.ts`, the only
+bundle with a `fetch`) POSTs it as a bearer token with `{"product":"shield"}`
+to `https://sether.ai/api/tool-access/activate`: no cookies, no referrer, no
+page data. The signed pass that comes back is verified against the key built
+into `src/pro.ts`, renewed while Shield is in use when under two days remain
+(at most every 12 hours), and never outlives the trial or paid period. Code
+and pass live in `chrome.storage.local`; *Remove from this browser* deletes
+them. `npm run package` refuses to build a zip in which any other bundle can
+reach the network, or that was built with the test issuer.
+
 **What it deliberately does NOT do:**
 
 - It does **not** intercept the network request. Manifest V3 cannot read request
   bodies, and anything that monkey-patches the page's `fetch` silently breaks or
   leaks when the site changes. We operate on the input box instead — robust and honest.
-- It makes **zero network calls** and ships **no telemetry**. Permissions are
+- Free makes **zero network calls** and nothing ships **telemetry**. With Pro,
+  activation and renewal are the only requests (see above). Permissions are
   `storage` (settings + local stats + your imported watchlist),
   `contextMenus` (the right-click entries), `sidePanel` (the composer),
   `offscreen` (a hidden page that reads files for the in-page check; no
   install warning), plus host access that your site allowlist gates at
   runtime. All detection is in-page. The extension's own pages may run the
   bundled WebAssembly (`'wasm-unsafe-eval'`) and read the extension's own
-  files (`connect-src 'self'`); nothing else can be fetched.
+  files and sether.ai (`connect-src 'self' https://sether.ai`, for Pro);
+  nothing else can be fetched.
 - Reply-side restore is **display-only and session-scoped**. "Show real values
   in this reply" edits what YOU see; nothing restored is ever sent anywhere.
   Durable, server-side token restore across devices remains the
@@ -124,7 +148,8 @@ email — the shield turns orange.
 | `manifest.json` | MV3 manifest: permissions, content script, side panel |
 | `src/detector.ts` | Detection via the real `@raeven-co/sether/browser` packs (single source of truth) + conversational name/address heuristics; `scrub` / `restore` |
 | `src/content.ts` | Watches the input, shadow-DOM shield UI, scrub + undo + warn |
-| `src/popup.{html,ts}` | On/off toggle + session stats |
+| `src/popup.{html,ts}` | On/off toggle, session stats, rules, watchlist, the Sether Pro card |
+| `src/pro.ts`, `src/pro-shared.ts`, `src/pro-client.ts` | Sether Pro: pass verification and renewal (background only), shared types, page-side status |
 | `composer.html`, `src/composer.ts` | The Sether Composer (side panel page) |
 | `src/composer-core.ts` | Pure composer helpers: highlight segments, swaps, append |
 | `src/open-composer.ts` | Opens the composer: side panel, else a tab |
@@ -148,5 +173,7 @@ email — the shield turns orange.
 
 ## Privacy
 
-No accounts. No servers. No tracking. The detector runs entirely in your browser;
-your prompts are never sent anywhere by this extension. Audit `src/` — it's small.
+No account for Free, and no tracking. The detector runs entirely in your browser;
+your prompts, replies, files and mappings are never sent anywhere by this
+extension. The only server Shield ever talks to is sether.ai, and only to
+activate or renew Pro with your activation code. Audit `src/`: it's small.

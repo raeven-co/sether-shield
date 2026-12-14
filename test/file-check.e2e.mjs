@@ -12,6 +12,7 @@ import { dirname, resolve, join } from 'node:path';
 import { readdirSync, existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { build } from 'esbuild';
+import { grantPro } from './pro-fixture.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const EXT = process.env.EXT_PATH ? resolve(process.env.EXT_PATH) : ROOT;
@@ -85,6 +86,8 @@ const browser = await puppeteer.launch({
 });
 const swTarget = await browser.waitForTarget((t) => t.type() === 'service_worker', { timeout: 10_000 });
 const sw = await swTarget.worker();
+// These checks cover Pro features: a test build trusts this test pass.
+await grantPro(sw);
 const EXT_ORIGIN = `chrome-extension://${new URL(swTarget.url()).host}`;
 const setLocal = (o) => sw.evaluate((x) => chrome.storage.local.set(x), o);
 const tmp = mkdtempSync(join(tmpdir(), 'sether-check-'));
@@ -165,6 +168,17 @@ async function waitCard(p, title, timeout = 20_000) {
   }
   return card(p);
 }
+// The toast is drawn just after the file is handed on: poll briefly for it.
+async function waitToast(p, timeout = 3000) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    const { toast } = await card(p);
+    if (toast) return toast;
+    await settle(100);
+  }
+  return (await card(p)).toast;
+}
+
 async function waitReceived(p, n, timeout = 20_000) {
   const start = Date.now();
   while (Date.now() - start < timeout) {
@@ -189,7 +203,7 @@ try {
   ok('clean: the chat gets the screenshot after the check', cleanIn.length === 1 && cleanIn[0].name === 'standup.png' && cleanIn[0].via === 'paste', JSON.stringify(cleanIn));
   ok('clean: the same bytes, not a copy', cleanIn[0]?.size === readFileSync(f('standup.png')).length);
   console.log(`      (check took ${Date.now() - t0} ms, engine start included)`);
-  ok('clean: a short note says it was checked', (await card(a)).toast === msg('fileCheckClean', 'standup.png'));
+  ok('clean: a short note says it was checked', (await waitToast(a)) === msg('fileCheckClean', 'standup.png'));
 
   // ── 2. A screenshot with an email and a card is held ────────────────────
   await hand(a, 'ticket.png', 'paste');

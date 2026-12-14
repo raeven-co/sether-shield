@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
 import { readdirSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { grantPro } from './pro-fixture.mjs';
 
 const EXT = process.env.EXT_PATH
   ? resolve(process.env.EXT_PATH)
@@ -85,6 +86,8 @@ const browser = await puppeteer.launch({
 
 const swTarget = await browser.waitForTarget((t) => t.type() === 'service_worker', { timeout: 10_000 });
 const sw = await swTarget.worker();
+// These checks cover Pro features: a test build trusts this test pass.
+await grantPro(sw);
 // URL.origin is "null" for chrome-extension:// in Node, so build it from the host.
 const EXT_ORIGIN = `chrome-extension://${new URL(swTarget.url()).host}`;
 const COMPOSER_URL = `${EXT_ORIGIN}/composer.html`;

@@ -101,6 +101,34 @@ for (const f of files) {
   }
 }
 
+// ── Network: Free never calls out; Pro activation is the one request ─────────
+// Prompt text, files and mappings never leave the device. The only request the
+// extension can make is Sether Pro's activation/renewal from the background
+// worker, to sether.ai. The OCR worker fetches only its model from inside the
+// package (chrome.runtime.getURL). Everything else must have no network call.
+if (process.env.SETHER_TEST_KEYS || process.env.SETHER_TEST_ISSUER) {
+  fail('SETHER_TEST_KEYS / SETHER_TEST_ISSUER are set: this build trusts a test licence key. Rebuild without them.');
+}
+const NETWORK = /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/g;
+for (const f of [...files].filter((f) => f.startsWith('dist/') && f.endsWith('.js'))) {
+  const code = readFileSync(f, 'utf8');
+  const calls = code.match(NETWORK) ?? [];
+  if (f === manifest.background?.service_worker) {
+    if (calls.length !== 1 || calls[0] !== 'fetch(' || !code.includes('https://sether.ai/api/tool-access/activate')) {
+      fail(`${f}: expected exactly one fetch, to sether.ai's activation endpoint; found ${JSON.stringify(calls)}`);
+    }
+    if ((code.match(/BEGIN PUBLIC KEY/g) ?? []).length !== 1) fail(`${f}: must carry exactly one licence key, the pinned one`);
+    if (/127\.0\.0\.1|localhost/.test(code)) fail(`${f}: refers to a local test issuer`);
+  } else if (f === 'dist/ocr-worker.js') {
+    if (calls.length !== 1 || !code.includes('eng.traineddata.gz')) fail(`${f}: may fetch only its packaged model`);
+  } else if (calls.length) {
+    fail(`${f}: network-capable call ${JSON.stringify(calls)} in a bundle that must stay offline`);
+  }
+}
+if (!/connect-src 'self' https:\/\/sether\.ai;/.test(manifest.content_security_policy?.extension_pages ?? '')) {
+  fail("CSP connect-src must be exactly 'self' https://sether.ai");
+}
+
 if (process.exitCode) {
   console.error('\nPackaging aborted.');
   process.exit(1);

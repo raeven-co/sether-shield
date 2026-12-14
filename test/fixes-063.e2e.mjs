@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve, join } from 'node:path';
 import { readdirSync, existsSync, readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
+import { grantPro } from './pro-fixture.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const EXT = process.env.EXT_PATH ? resolve(process.env.EXT_PATH) : ROOT;
@@ -83,6 +84,8 @@ const browser = await puppeteer.launch({
 });
 const swTarget = await browser.waitForTarget((t) => t.type() === 'service_worker', { timeout: 10_000 });
 const sw = await swTarget.worker();
+// These checks cover Pro features: a test build trusts this test pass.
+await grantPro(sw);
 const EXT_ORIGIN = `chrome-extension://${new URL(swTarget.url()).host}`;
 const tmp = mkdtempSync(join(tmpdir(), 'sether-063-'));
 

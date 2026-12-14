@@ -26,6 +26,8 @@ import { flexPattern, containsReplacement, replaceWholeValue, restoreWithPairs }
 import { appendPrompt } from './composer-core.js';
 import { existingLabel, labelledItems, planLabels, straddlesAppliedLabel } from './labels.js';
 import { FileGate, type Hold } from './file-gate.js';
+import { fileKind } from './files/file-kind.js';
+import { getProView, openProPage, watchPro } from './pro-client.js';
 import type { InsertResponse } from './types.js';
 import {
   isSiteEnabled,
@@ -152,8 +154,26 @@ let checkFilesEnabled = false;
 let fileGate: FileGate | null = null;
 let currentMatches: Match[] = [];
 
-/** Replacement strategy: false = mask ("e•••@g•••.com"), true = decoy mode. */
+/** Replacement strategy: false = mask ("e•••@g•••.com"), true = decoy mode.
+ *  The one in effect: decoys need Sether Pro (see setAliasMode). */
 let aliasMode = false;
+/** Decoy mode as chosen in the popup or the panel, kept while Pro is off so
+ *  decoys come back with it. */
+let aliasModeSetting = false;
+/** A valid Sether Pro trial or paid pass is in this browser (asked of the
+ *  background worker, which checks it; see pro-client.ts). */
+let proActive = false;
+
+function setAliasMode(setting: boolean): void {
+  aliasModeSetting = setting;
+  aliasMode = setting && proActive;
+}
+
+/** A watchlist term's action as it runs now: without Pro a decoy term masks,
+ *  so the term still never goes out in clear. */
+function actionOf(term: { action?: string }): string | undefined {
+  return term.action === 'decoy' && !proActive ? 'mask' : term.action;
+}
 
 /**
  * Session vault: original ↔ replacement for everything we swapped out this
@@ -346,7 +366,8 @@ function uniqueMask(m: Match, mask: string, labels?: Map<string, string>, batch?
 function termMask(m: Match): string | null {
   const term = termForType(m.type);
   if (!term || (term.replacement && term.replacement !== m.value)) return null;
-  if (term.action === 'decoy' || term.action === 'redact') return null;
+  const action = actionOf(term);
+  if (action === 'decoy' || action === 'redact') return null;
   return maskValue(m.value, m.type);
 }
 
@@ -359,8 +380,9 @@ function replacementFor(m: Match, labels?: Map<string, string>, batch?: Map<stri
   const term = termForType(m.type);
   if (term) {
     if (term.replacement && term.replacement !== m.value) return term.replacement;
-    if (term.action === 'decoy') return decoyFor(m);
-    if (term.action === 'redact') return redactPlaceholderFor(m.value);
+    const action = actionOf(term);
+    if (action === 'decoy') return decoyFor(m);
+    if (action === 'redact') return redactPlaceholderFor(m.value);
     return uniqueMask(m, maskValue(m.value, m.type), labels, batch);
   }
   if (aliasMode) return decoyFor(m);
@@ -384,7 +406,7 @@ function planReplacements(matches: readonly Match[], text: string): Map<Match, s
 /** Whether replacementFor(m) is a decoy rather than a mask or placeholder. */
 function isDecoyReplacement(m: Match): boolean {
   const term = termForType(m.type);
-  if (term) return term.action === 'decoy';
+  if (term) return actionOf(term) === 'decoy';
   return aliasMode;
 }
 
@@ -841,6 +863,7 @@ function teardown(): void {
     document.removeEventListener('click', onClickCapture, true);
     fileGate?.detach();
     fileGate = null;
+    for (const type of ['paste', 'drop', 'change'] as const) window.removeEventListener(type, noteUncheckedFiles, true);
     responseGuardObserver?.disconnect();
     responseGuardObserver = undefined;
 
@@ -1104,6 +1127,10 @@ function handleContextAction(mode: 'redact' | 'mask' | 'decoy', menuText: string
     shieldUI?.toastText(msg('pausedMessage'));
     return;
   }
+  if (mode === 'decoy' && !proActive) {
+    showProNotice(msg('proNeedDecoy'));
+    return;
+  }
 
   const buildReplacement = (value: string): { replacement: string; type: string } => {
     const type = aliasTypeFor(value);
@@ -1200,6 +1227,37 @@ function handleContextAction(mode: 'redact' | 'mask' | 'decoy', menuText: string
  *  to the user's own action: it reads nothing from the page. The button opens
  *  the Composer, which works on any page, with the selected text. */
 function showSiteOffNotice(selection: string): void {
+  const text = selection.trim();
+  showPageNotice(msg('siteOffNotice'), msg(text ? 'composerOpenSelection' : 'composerOpen'), () => {
+    try {
+      chrome.runtime?.sendMessage({ action: 'openComposer', text });
+    } catch { /* extension reloaded underneath the page */ }
+  });
+}
+
+/** A Pro feature was asked for without Pro: say so, and offer the trial. */
+function showProNotice(text: string): void {
+  showPageNotice(text, msg('proStartTrial'), () => openProPage('account'));
+}
+
+/** "Check images & files" is on but Pro is not: the file goes through
+ *  unchecked, so say so (once per page) rather than stay silent. */
+let uncheckedNoted = false;
+function noteUncheckedFiles(e: Event): void {
+  if (uncheckedNoted || proActive || !checkFilesEnabled || !activated || !globalEnabled || !siteEnabled) return;
+  const target = e.target;
+  const list =
+    'clipboardData' in e ? (e as ClipboardEvent).clipboardData?.files
+      : 'dataTransfer' in e ? (e as DragEvent).dataTransfer?.files
+        : target instanceof HTMLInputElement && target.type === 'file' ? target.files
+          : null;
+  if (!list || !Array.from(list).some((f) => fileKind(f) !== null)) return;
+  uncheckedNoted = true;
+  showProNotice(msg('proFilesUnchecked'));
+}
+
+/** A short note in the page's corner with one action and Dismiss. Gone after 10 s. */
+function showPageNotice(text: string, actionLabel: string, onAction: () => void): void {
   try {
     document.getElementById('sether-shield-notice')?.remove();
     const host = document.createElement('div');
@@ -1218,17 +1276,14 @@ function showSiteOffNotice(selection: string): void {
     <div class="n" role="status" dir="auto"><span class="t"></span>
       <div class="row"><button type="button" class="close"></button><button type="button" class="open"></button></div>
     </div>`;
-    root.querySelector('.t')!.textContent = msg('siteOffNotice');
+    root.querySelector('.t')!.textContent = text;
     const open = root.querySelector<HTMLButtonElement>('.open')!;
     const close = root.querySelector<HTMLButtonElement>('.close')!;
-    const text = selection.trim();
-    open.textContent = msg(text ? 'composerOpenSelection' : 'composerOpen');
+    open.textContent = actionLabel;
     close.textContent = msg('dismiss');
     const remove = (): void => host.remove();
     open.addEventListener('click', () => {
-      try {
-        chrome.runtime?.sendMessage({ action: 'openComposer', text });
-      } catch { /* extension reloaded underneath the page */ }
+      onAction();
       remove();
     });
     close.addEventListener('click', remove);
@@ -1853,7 +1908,7 @@ class ShieldUI {
           </div>
           <div class="match-actions">
             <button class="match-accept" data-idx="${idx}" title="${escapeHtml(msg('accept'))}">✓</button>
-            <button class="match-suggest" data-idx="${idx}" title="${escapeHtml(msg('pickDecoy'))}">🎭</button>
+            <button class="match-suggest" data-idx="${idx}" title="${escapeHtml(proActive ? msg('pickDecoy') : `${msg('pickDecoy')} (${msg('proBadge')})`)}">🎭</button>
             <button class="match-dismiss" data-idx="${idx}" title="${escapeHtml(msg('dismiss'))}">×</button>
           </div>
         </li>
@@ -1869,7 +1924,7 @@ class ShieldUI {
     const modeHtml = `
       <div class="mode" role="radiogroup" aria-label="Replacement mode">
         <button class="mode-btn${aliasMode ? '' : ' active'}" data-mode="mask">${escapeHtml(msg('maskMode'))}</button>
-        <button class="mode-btn${aliasMode ? ' active' : ''}" data-mode="decoy">🎭 ${escapeHtml(msg('decoyMode'))}</button>
+        <button class="mode-btn${aliasMode ? ' active' : ''}" data-mode="decoy">🎭 ${escapeHtml(msg('decoyMode'))}${proActive ? '' : ` <span class="pro-tag">${escapeHtml(msg('proBadge'))}</span>`}</button>
       </div>`;
 
     const nRestorable = restorableCount(this.#activeEl);
@@ -1899,8 +1954,12 @@ class ShieldUI {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const next = btn.getAttribute('data-mode') === 'decoy';
-        if (next === aliasMode) return;
-        aliasMode = next;
+        if (next && !proActive) {
+          showProNotice(msg('proNeedDecoy'));
+          return;
+        }
+        if (next === aliasMode && next === aliasModeSetting) return;
+        setAliasMode(next);
         getSettings()
           .then((s) => setSettings({ ...s, aliasMode: next }))
           .catch(() => {});
@@ -1932,6 +1991,10 @@ class ShieldUI {
           const idx = parseInt(btn.getAttribute('data-idx') || '0', 10);
           const match = activeMatches[idx];
           if (!match) return;
+          if (!proActive) {
+            showProNotice(msg('proNeedDecoy'));
+            return;
+          }
           const key = matchKey(match);
           expandedSuggestKey = expandedSuggestKey === key ? null : key;
           this.#renderPanel(currentMatches);
@@ -1947,6 +2010,11 @@ class ShieldUI {
           if (!match) return;
           const decoy = suggestionsFor(match)[ci];
           if (!decoy) return;
+          // Chips opened under Pro can outlive it on an open page.
+          if (!proActive) {
+            showProNotice(msg('proNeedDecoy'));
+            return;
+          }
           const key = matchKey(match);
           chosenDecoys.set(key, decoy);
           expandedSuggestKey = null;
@@ -2321,7 +2389,7 @@ function activate(): void {
 
   // Images and documents on their way into the chat (beta, see file-gate.ts).
   fileGate = new FileGate({
-    enabled: () => activated && globalEnabled && siteEnabled && checkFilesEnabled,
+    enabled: () => activated && globalEnabled && siteEnabled && checkFilesEnabled && proActive,
     detect: (text) => freshMatches(text).filter((m) => !dismissedKeys.has(matchKey(m))),
     render: (hold) => shieldUI?.showFileCheck(hold),
     toast: (text) => shieldUI?.toastText(text),
@@ -2329,6 +2397,7 @@ function activate(): void {
     editor: () => activeEditor(),
   });
   fileGate.attach();
+  for (const type of ['paste', 'drop', 'change'] as const) window.addEventListener(type, noteUncheckedFiles, true);
 
   // F1: Paste tracking (capture-phase, fires before input event)
   onPasteHandler = (e: ClipboardEvent) => onPaste(e);
@@ -2399,7 +2468,7 @@ function registerRuntimeListeners(): void {
         globalEnabled = changes.settings.newValue?.enabled ?? true;
         autoRedactEnabled = changes.settings.newValue?.autoRedact ?? false;
         checkFilesEnabled = changes.settings.newValue?.checkFiles ?? false;
-        aliasMode = changes.settings.newValue?.aliasMode ?? false;
+        setAliasMode(changes.settings.newValue?.aliasMode ?? false);
         if (!autoRedactEnabled && autoRedactTimeoutId) {
           clearTimeout(autoRedactTimeoutId);
           autoRedactTimeoutId = undefined;
@@ -2506,6 +2575,7 @@ async function boot(): Promise<void> {
     // survives reloads) so replies to prompts scrubbed before a refresh
     // can still be restored.
     await hydrateVault();
+    proActive = (await getProView()).active;
 
     try {
       const v = await new Promise<Record<string, unknown>>((resolve) => {
@@ -2515,8 +2585,7 @@ async function boot(): Promise<void> {
         (v?.settings as { enabled?: boolean } | undefined)?.enabled ?? true;
       autoRedactEnabled =
         (v?.settings as { autoRedact?: boolean } | undefined)?.autoRedact ?? false;
-      aliasMode =
-        (v?.settings as { aliasMode?: boolean } | undefined)?.aliasMode ?? false;
+      setAliasMode((v?.settings as { aliasMode?: boolean } | undefined)?.aliasMode ?? false);
       checkFilesEnabled =
         (v?.settings as { checkFiles?: boolean } | undefined)?.checkFiles ?? false;
     } catch {
@@ -2526,6 +2595,14 @@ async function boot(): Promise<void> {
     // Register before the allowlist gate, so an off-allowlist tab can still be
     // switched on from the popup without a reload.
     registerRuntimeListeners();
+
+    // Pro can start, renew or end while the page is open.
+    watchPro((view) => {
+      if (view.active === proActive) return;
+      proActive = view.active;
+      setAliasMode(aliasModeSetting);
+      if (activated) refresh();
+    });
 
     if (siteEnabled) activate();
   } catch {
@@ -2609,6 +2686,7 @@ const SHIELD_CSS = `
   .mode-btn { flex: 1; height: 26px; border: none; border-radius: 6px; background: transparent; color: #6b7280; font-size: 12px; font-weight: 600; cursor: pointer; transition: background-color .15s, color .15s; }
   .mode-btn.active { background: #ffffff; color: #ea580c; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
   .mode-btn:hover:not(.active) { color: #374151; }
+  .pro-tag { display: inline-block; margin-inline-start: 4px; padding: 0 5px; border-radius: 4px; background: #fff7ed; color: #c2410c; font-size: 9px; font-weight: 700; line-height: 14px; vertical-align: 1px; }
 
   /* Decoy suggestion chips */
   .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; align-items: center; }

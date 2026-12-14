@@ -77,7 +77,7 @@
     "message": "Raccourci : Alt+Maj+S"
   },
   "footerPrivacy": {
-    "message": "100% local. Aucune donnée ne quitte votre navigateur."
+    "message": "Vos prompts et fichiers ne quittent jamais votre navigateur. Aucune télémétrie."
   },
   "footerPartOf": {
     "message": "Fait partie de"
@@ -939,5 +939,93 @@
         "content": "$1"
       }
     }
+  },
+  "proTitle": {
+    "message": "Sether Pro"
+  },
+  "proBadge": {
+    "message": "Pro"
+  },
+  "proStateFree": {
+    "message": "Gratuit"
+  },
+  "proStateTrial": {
+    "message": "Essai jusqu'au $DATE$",
+    "placeholders": {
+      "DATE": {
+        "content": "$1"
+      }
+    }
+  },
+  "proStatePro": {
+    "message": "Pro jusqu'au $DATE$",
+    "placeholders": {
+      "DATE": {
+        "content": "$1"
+      }
+    }
+  },
+  "proStatePaused": {
+    "message": "En pause"
+  },
+  "proHintFree": {
+    "message": "La version gratuite ne demande aucun compte et ne contacte jamais Sether. Pro ajoute les leurres, votre propre liste de surveillance et vos règles, ainsi que les images et documents."
+  },
+  "proCodePlaceholder": {
+    "message": "Collez votre code d'activation"
+  },
+  "proActivate": {
+    "message": "Activer"
+  },
+  "proChecking": {
+    "message": "Vérification…"
+  },
+  "proGetCode": {
+    "message": "Obtenir un code ou commencer l'essai gratuit de 7 jours"
+  },
+  "proCheckAgain": {
+    "message": "Vérifier à nouveau"
+  },
+  "proRemove": {
+    "message": "Retirer de ce navigateur"
+  },
+  "proActivated": {
+    "message": "Pro est activé."
+  },
+  "proRemoved": {
+    "message": "Retiré de ce navigateur. La version gratuite continue de fonctionner."
+  },
+  "proErrInvalid": {
+    "message": "Ce code n'a pas été accepté. Créez-en un nouveau dans votre compte Sether."
+  },
+  "proErrNetwork": {
+    "message": "Impossible de joindre sether.ai. Vérifiez votre connexion et réessayez."
+  },
+  "proErrNotPro": {
+    "message": "Ce compte n'a ni essai ni période Pro en cours."
+  },
+  "proErrFailed": {
+    "message": "L'activation n'a pas fonctionné. Réessayez dans une minute."
+  },
+  "proPausedNote": {
+    "message": "Pro est en pause car Sether n'a pas pu le renouveler. La version gratuite continue de fonctionner."
+  },
+  "proNeedDecoy": {
+    "message": "Les leurres font partie de Sether Pro."
+  },
+  "proNeedWatchlist": {
+    "message": "Importer une liste de surveillance fait partie de Sether Pro. Les termes que vous avez déjà continuent de vous protéger."
+  },
+  "proNeedRules": {
+    "message": "Ajouter ou modifier des règles fait partie de Sether Pro. Les règles que vous avez déjà continuent de fonctionner."
+  },
+  "proNeedFiles": {
+    "message": "Les images et documents font partie de Sether Pro."
+  },
+  "proStartTrial": {
+    "message": "Commencer l'essai gratuit de 7 jours"
+  },
+  "proFilesUnchecked": {
+    "message": "Sether n'a pas vérifié ce fichier : les images et documents nécessitent Sether Pro."
   }
 }

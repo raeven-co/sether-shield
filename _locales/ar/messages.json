@@ -77,7 +77,7 @@
     "message": "اختصار: Alt+Shift+S"
   },
   "footerPrivacy": {
-    "message": "محلي 100%. لا تغادر أي بيانات متصفحك."
+    "message": "لا تغادر مطالباتك وملفاتك متصفحك أبدًا. بلا قياس عن بُعد."
   },
   "footerPartOf": {
     "message": "جزء من"
@@ -939,5 +939,93 @@
         "content": "$1"
       }
     }
+  },
+  "proTitle": {
+    "message": "Sether Pro"
+  },
+  "proBadge": {
+    "message": "Pro"
+  },
+  "proStateFree": {
+    "message": "مجاني"
+  },
+  "proStateTrial": {
+    "message": "تجربة حتى $DATE$",
+    "placeholders": {
+      "DATE": {
+        "content": "$1"
+      }
+    }
+  },
+  "proStatePro": {
+    "message": "Pro حتى $DATE$",
+    "placeholders": {
+      "DATE": {
+        "content": "$1"
+      }
+    }
+  },
+  "proStatePaused": {
+    "message": "متوقف مؤقتًا"
+  },
+  "proHintFree": {
+    "message": "النسخة المجانية لا تحتاج إلى حساب ولا تتصل بـ Sether أبدًا. يضيف Pro التمويه وقائمة المراقبة والقواعد الخاصة بك والصور والمستندات."
+  },
+  "proCodePlaceholder": {
+    "message": "الصق رمز التفعيل"
+  },
+  "proActivate": {
+    "message": "تفعيل"
+  },
+  "proChecking": {
+    "message": "جارٍ التحقق…"
+  },
+  "proGetCode": {
+    "message": "احصل على رمز أو ابدأ التجربة المجانية لمدة 7 أيام"
+  },
+  "proCheckAgain": {
+    "message": "تحقق مرة أخرى"
+  },
+  "proRemove": {
+    "message": "إزالة من هذا المتصفح"
+  },
+  "proActivated": {
+    "message": "Pro مفعّل."
+  },
+  "proRemoved": {
+    "message": "تمت الإزالة من هذا المتصفح. تستمر النسخة المجانية في العمل."
+  },
+  "proErrInvalid": {
+    "message": "لم يُقبل هذا الرمز. أنشئ رمزًا جديدًا في حسابك على Sether."
+  },
+  "proErrNetwork": {
+    "message": "تعذّر الوصول إلى sether.ai. تحقق من اتصالك وحاول مرة أخرى."
+  },
+  "proErrNotPro": {
+    "message": "لا توجد في هذا الحساب تجربة أو فترة Pro نشطة."
+  },
+  "proErrFailed": {
+    "message": "لم ينجح التفعيل. حاول مرة أخرى بعد دقيقة."
+  },
+  "proPausedNote": {
+    "message": "تم إيقاف Pro مؤقتًا لأن Sether لم يتمكن من تجديده. تستمر النسخة المجانية في العمل."
+  },
+  "proNeedDecoy": {
+    "message": "التمويه جزء من Sether Pro."
+  },
+  "proNeedWatchlist": {
+    "message": "استيراد قائمة مراقبة جزء من Sether Pro. تستمر العناصر الموجودة لديك في حمايتك."
+  },
+  "proNeedRules": {
+    "message": "إضافة القواعد أو تعديلها جزء من Sether Pro. تستمر القواعد الموجودة لديك في العمل."
+  },
+  "proNeedFiles": {
+    "message": "الصور والمستندات جزء من Sether Pro."
+  },
+  "proStartTrial": {
+    "message": "ابدأ التجربة المجانية لمدة 7 أيام"
+  },
+  "proFilesUnchecked": {
+    "message": "لم يفحص Sether هذا الملف: الصور والمستندات تتطلب Sether Pro."
   }
 }

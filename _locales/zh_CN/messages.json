@@ -77,7 +77,7 @@
     "message": "快捷键: Alt+Shift+S"
   },
   "footerPrivacy": {
-    "message": "100% 本地运行。没有数据离开您的浏览器。"
+    "message": "您的提示和文件不会离开您的浏览器。无遥测。"
   },
   "footerPartOf": {
     "message": "属于"
@@ -939,5 +939,93 @@
         "content": "$1"
       }
     }
+  },
+  "proTitle": {
+    "message": "Sether Pro"
+  },
+  "proBadge": {
+    "message": "Pro"
+  },
+  "proStateFree": {
+    "message": "免费版"
+  },
+  "proStateTrial": {
+    "message": "试用至 $DATE$",
+    "placeholders": {
+      "DATE": {
+        "content": "$1"
+      }
+    }
+  },
+  "proStatePro": {
+    "message": "Pro 有效期至 $DATE$",
+    "placeholders": {
+      "DATE": {
+        "content": "$1"
+      }
+    }
+  },
+  "proStatePaused": {
+    "message": "已暂停"
+  },
+  "proHintFree": {
+    "message": "免费版无需账户，也从不联系 Sether。Pro 增加诱饵、您自己的监视列表和规则，以及图片和文档。"
+  },
+  "proCodePlaceholder": {
+    "message": "粘贴您的激活码"
+  },
+  "proActivate": {
+    "message": "激活"
+  },
+  "proChecking": {
+    "message": "正在检查…"
+  },
+  "proGetCode": {
+    "message": "获取激活码或开始 7 天免费试用"
+  },
+  "proCheckAgain": {
+    "message": "重新检查"
+  },
+  "proRemove": {
+    "message": "从此浏览器移除"
+  },
+  "proActivated": {
+    "message": "Pro 已开启。"
+  },
+  "proRemoved": {
+    "message": "已从此浏览器移除。免费版照常可用。"
+  },
+  "proErrInvalid": {
+    "message": "该激活码未被接受。请在您的 Sether 账户中创建一个新的激活码。"
+  },
+  "proErrNetwork": {
+    "message": "无法连接 sether.ai。请检查您的网络连接后重试。"
+  },
+  "proErrNotPro": {
+    "message": "此账户没有进行中的试用或 Pro 期限。"
+  },
+  "proErrFailed": {
+    "message": "激活未成功。请稍等一分钟后重试。"
+  },
+  "proPausedNote": {
+    "message": "由于 Sether 无法续期，Pro 已暂停。免费版照常可用。"
+  },
+  "proNeedDecoy": {
+    "message": "诱饵属于 Sether Pro 功能。"
+  },
+  "proNeedWatchlist": {
+    "message": "导入监视列表属于 Sether Pro 功能。您已有的条目会继续保护您。"
+  },
+  "proNeedRules": {
+    "message": "添加或编辑规则属于 Sether Pro 功能。您已有的规则会继续生效。"
+  },
+  "proNeedFiles": {
+    "message": "图片和文档属于 Sether Pro 功能。"
+  },
+  "proStartTrial": {
+    "message": "开始 7 天免费试用"
+  },
+  "proFilesUnchecked": {
+    "message": "Sether 未检查此文件：图片和文档需要 Sether Pro。"
   }
 }

@@ -13,11 +13,17 @@
 //
 // 7. Open the offscreen page that reads files dropped into chats (on demand)
 //
-// This service worker makes ZERO network calls.
+// 8. Sether Pro: check the stored pass, renew it, activate a code from the popup
+//
 // All detection runs in the content script; the service worker is a thin relay.
+// Its one network call is Sether Pro's activation and renewal (requestPass),
+// made only once someone pastes an activation code. Free never calls out, and
+// no prompt text, file or mapping is ever sent.
 
 import { putComposerInbox, loadTranslations, translate, FILE_PENDING_KEY } from './storage.js';
 import { openComposer } from './open-composer.js';
+import { isActivationCode, requestPass, shouldRenew, verifyPass, viewOf, type PassClaims, type StoredPro } from './pro.js';
+import { FREE_VIEW, PRO_ACCOUNT_URL, PRO_PRICING_URL, PRO_STORAGE_KEY, type ProError, type ProView } from './pro-shared.js';
 
 // chrome.storage.session is invisible to content scripts until the trusted
 // context (this worker) raises its access level. Runs at top level so it
@@ -53,9 +59,12 @@ function buildMenus(): Promise<void> {
   menus = menus.then(async () => {
     await loadTranslations();
     await new Promise<void>((resolve) => chrome.contextMenus.removeAll(() => resolve()));
+    const pro = (await currentProView()).active;
     chrome.contextMenus.create({ id: MENU_PARENT, title: 'Sether Shield', contexts: ['selection'] });
     for (const [id, key] of MENU_TITLES) {
-      chrome.contextMenus.create({ id, parentId: MENU_PARENT, title: translate(key), contexts: ['selection'] });
+      // Free keeps the decoy item, marked, so it explains itself when used.
+      const title = id === 'sether-decoy' && !pro ? `${translate(key)} (${translate('proBadge')})` : translate(key);
+      chrome.contextMenus.create({ id, parentId: MENU_PARENT, title, contexts: ['selection'] });
     }
   }).catch(() => {});
   return menus;
@@ -64,7 +73,9 @@ function buildMenus(): Promise<void> {
 chrome.runtime.onInstalled.addListener(() => void buildMenus());
 chrome.runtime.onStartup.addListener(() => void buildMenus());
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes.settings) return;
+  if (area !== 'local') return;
+  if (changes[PRO_STORAGE_KEY]) void buildMenus();
+  if (!changes.settings) return;
   if (changes.settings.oldValue?.language !== changes.settings.newValue?.language) void buildMenus();
 });
 
@@ -148,6 +159,112 @@ async function readForPage(message: { name?: unknown; type?: unknown; data?: unk
   }
 }
 
+// ── Sether Pro ────────────────────────────────────────────────────────────────
+// The stored pass is checked here, against the key pinned in pro.ts, every
+// time anyone asks: pages, the popup and the Composer never trust storage.
+
+async function readPro(): Promise<StoredPro | null> {
+  const raw = (await chrome.storage.local.get(PRO_STORAGE_KEY))[PRO_STORAGE_KEY] as StoredPro | undefined;
+  return raw && typeof raw === 'object' && typeof raw.code === 'string' ? raw : null;
+}
+
+/** Last verification, so a pass is checked once, not on every question. */
+let verified: { payload: string; claims: PassClaims | null } | null = null;
+
+async function claimsOf(stored: StoredPro | null): Promise<PassClaims | null> {
+  if (!stored?.payload || !stored.signature || !stored.keyId) return null;
+  if (verified?.payload !== stored.payload) {
+    let claims: PassClaims | null = null;
+    try {
+      claims = await verifyPass({ payload: stored.payload, signature: stored.signature, keyId: stored.keyId });
+    } catch {
+      /* forged, damaged or expired: Free */
+    }
+    verified = { payload: stored.payload, claims };
+  }
+  // A pass checked earlier can run out since.
+  return verified.claims && verified.claims.exp * 1000 > Date.now() ? verified.claims : null;
+}
+
+let renewal: Promise<ProResult> | null = null;
+
+async function currentProView(): Promise<ProView> {
+  const stored = await readPro();
+  const claims = await claimsOf(stored);
+  if (stored && shouldRenew(stored, claims)) renewal ??= exchangeCode(stored.code).finally(() => { renewal = null; });
+  return viewOf(stored, claims);
+}
+
+type ProResult = { ok: boolean; error?: ProError; view: ProView };
+
+/** Trade a code for a pass and store the outcome. A failed renewal keeps the
+ *  pass it had until that runs out; a wrong new code changes nothing. */
+async function exchangeCode(code: string): Promise<ProResult> {
+  const previous = await readPro();
+  const renewing = previous?.code === code;
+  const result = await requestPass(code, (input, init) => fetch(input, init));
+  let error: ProError | undefined = result.ok ? undefined : result.error;
+  let next: StoredPro | null = null;
+  if (result.ok) {
+    try {
+      const claims = await verifyPass(result.pass);
+      next = { code, ...result.pass, lastTry: Date.now() };
+      if (claims.plan !== 'trial' && claims.plan !== 'pro') error = next.lastError = 'not_pro';
+    } catch {
+      error = 'failed';
+    }
+  }
+  if (!next && renewing && previous) next = { ...previous, lastTry: Date.now(), lastError: error };
+  if (next) await chrome.storage.local.set({ [PRO_STORAGE_KEY]: next });
+  const view = await currentProView();
+  return error ? { ok: false, error, view } : { ok: true, view };
+}
+
+const PRO_ACTIONS = new Set<unknown>(['proStatus', 'openProPage', 'proActivate', 'proCheck', 'proRemove']);
+
+/** Pro messages, answered with sendResponse. Activation and removal come only
+ *  from the extension's own pages (the popup), never from a web page. */
+function handleProMessage(
+  message: { action?: unknown; code?: unknown; page?: unknown },
+  sender: chrome.runtime.MessageSender,
+  sendResponse: (response: unknown) => void,
+): boolean {
+  const fromOwnPage = typeof sender.url === 'string' && sender.url.startsWith(chrome.runtime.getURL(''));
+  switch (message.action) {
+    case 'proStatus':
+      void currentProView().then(sendResponse);
+      return true;
+    case 'openProPage':
+      void chrome.tabs.create({ url: message.page === 'pricing' ? PRO_PRICING_URL : PRO_ACCOUNT_URL });
+      return false;
+    case 'proActivate': {
+      if (!fromOwnPage) return false;
+      const code = String(message.code ?? '').trim();
+      if (!isActivationCode(code)) {
+        void currentProView().then((view) => sendResponse({ ok: false, error: 'invalid', view }));
+        return true;
+      }
+      void exchangeCode(code).then(sendResponse);
+      return true;
+    }
+    case 'proCheck':
+      if (!fromOwnPage) return false;
+      void readPro().then((stored) =>
+        stored ? exchangeCode(stored.code).then(sendResponse) : sendResponse({ ok: true, view: FREE_VIEW }),
+      );
+      return true;
+    case 'proRemove':
+      if (!fromOwnPage) return false;
+      void chrome.storage.local.remove(PRO_STORAGE_KEY).then(() => sendResponse({ ok: true, view: FREE_VIEW }));
+      return true;
+    default:
+      return false;
+  }
+}
+
+// A worker start is also when a pass close to its end gets renewed.
+void currentProView();
+
 // ── Keyboard shortcut ─────────────────────────────────────────────────────────
 
 chrome.commands.onCommand.addListener(async (command: string, tab?: chrome.tabs.Tab) => {
@@ -173,6 +290,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Only accept messages from our own content scripts (not external pages)
   if (sender.id !== chrome.runtime.id) return;
   if (message.target === 'offscreen') return; // for the offscreen page, not us
+  if (PRO_ACTIONS.has(message.action)) return handleProMessage(message, sender, sendResponse);
   if (message.action === 'checkFile' && sender.tab?.id !== undefined) {
     void readForPage(message).then(sendResponse);
     return true;

@@ -58,6 +58,12 @@ writeFileSync(
 );
 const vendored = readdirSync(VENDOR, { recursive: true }).length;
 
+// Sether Pro checks passes against the key pinned in src/pro.ts. Tests build
+// with a throwaway key and a local issuer instead (SETHER_TEST_KEYS = JSON
+// {keyId: pem}, SETHER_TEST_ISSUER = origin); package.mjs refuses such a build.
+const testKeys = process.env.SETHER_TEST_KEYS;
+const testIssuer = process.env.SETHER_TEST_ISSUER;
+if (testKeys) JSON.parse(testKeys);
 const common = {
   bundle: true,
   format: 'iife',
@@ -65,6 +71,10 @@ const common = {
   target: 'chrome110',
   logLevel: 'info',
   legalComments: 'none',
+  define: {
+    __SETHER_TEST_KEYS__: testKeys || 'undefined',
+    __SETHER_TEST_ISSUER__: testIssuer ? JSON.stringify(testIssuer) : 'undefined',
+  },
 };
 
 const entries = [
@@ -90,3 +100,4 @@ for (const e of entries) {
   }
 }
 console.log(`vendor/: ${vendored} entries copied`);
+if (testKeys || testIssuer) console.log('TEST BUILD: trusts a test licence key/issuer. Never package this.');

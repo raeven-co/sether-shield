@@ -28,6 +28,8 @@ import {
 } from './storage.js';
 
 import type { CustomRule, StatusResponse } from './types.js';
+import { watchPro } from './pro-client.js';
+import { FREE_VIEW, PRO_ACCOUNT_URL, type ProError, type ProView } from './pro-shared.js';
 import { isRegexSafe, categoryKey } from './detector.js';
 import { parseTermsFile, sampleTermsFile, type CustomTerm } from './terms.js';
 import { openComposer } from './open-composer.js';
@@ -98,6 +100,18 @@ const lblProtection = $('lblProtection');
 const lblLanguage = $('lblLanguage');
 const lblAutoRedact = $('lblAutoRedact');
 const lblDecoyMode = $('lblDecoyMode');
+// Sether Pro
+const proState = $('proState');
+const proHint = $('proHint');
+const proForm = $('proForm');
+const proCode = $<HTMLInputElement>('proCode');
+const proActivateBtn = $<HTMLButtonElement>('proActivateBtn');
+const proGetCode = $<HTMLAnchorElement>('proGetCode');
+const proActions = $('proActions');
+const proCheckBtn = $<HTMLButtonElement>('proCheckBtn');
+const proRemoveBtn = $<HTMLButtonElement>('proRemoveBtn');
+const proMsg = $('proMsg');
+const rulesMsg = $('rulesMsg');
 const lblScrubbedCap = $('lblScrubbedCap');
 const lblCaughtCap = $('lblCaughtCap');
 const lblHistory = $('lblHistory');
@@ -170,13 +184,120 @@ function applyAutoRedact(enabled: boolean): void {
   autoRedactState.className = enabled ? 'state state-active' : 'state state-inactive';
 }
 
+// ── Sether Pro ────────────────────────────────────────────────────────────────
+
+let proView: ProView = FREE_VIEW;
+/** The settings as chosen; what is shown on also needs Pro (decoys, files). */
+let decoySetting = false;
+let checkFilesSetting = false;
+
+const PRO_ERRORS: Record<ProError, string> = {
+  invalid: 'proErrInvalid',
+  network: 'proErrNetwork',
+  not_pro: 'proErrNotPro',
+  failed: 'proErrFailed',
+};
+
+function formatDay(ms: number): string {
+  try {
+    return new Intl.DateTimeFormat(langSelect.value.replace('_', '-'), { day: 'numeric', month: 'short', year: 'numeric' })
+      .format(new Date(ms));
+  } catch {
+    return new Date(ms).toLocaleDateString();
+  }
+}
+
+function setProMessage(where: HTMLElement, text: string, tone: 'ok' | 'error' | 'info', withTrialLink = false): void {
+  where.replaceChildren(text);
+  where.style.color = tone === 'ok' ? 'var(--green, #10b981)' : tone === 'error' ? '#ef4444' : 'var(--text-muted)';
+  if (!withTrialLink) return;
+  const link = document.createElement('a');
+  link.href = PRO_ACCOUNT_URL;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = translate('proStartTrial');
+  where.append(' ', link);
+}
+
+type ProNote = { text: string; tone: 'ok' | 'error' | 'info'; withTrialLink?: boolean };
+/** What the user's last Pro action said. Kept until Pro itself changes. */
+let proNote: ProNote | undefined;
+
+/** A Pro feature was asked for without Pro. */
+function needPro(key: string, where: HTMLElement = proMsg): void {
+  if (where === proMsg) proNote = { text: translate(key), tone: 'info', withTrialLink: true };
+  setProMessage(where, translate(key), 'info', true);
+}
+
+function renderPro(view: ProView, message?: ProNote): void {
+  // Storing a new pass also re-renders from the storage watch: that must not
+  // wipe the message the user's own click just put up.
+  if (message) proNote = message;
+  else if (view.active !== proView.active || view.hasCode !== proView.hasCode) proNote = undefined;
+  proView = view;
+  const paused = view.hasCode && !view.active && view.error !== 'invalid' && view.error !== 'not_pro';
+  if (view.active && view.endsAt !== null) {
+    proState.textContent = translate(view.plan === 'trial' ? 'proStateTrial' : 'proStatePro', formatDay(view.endsAt));
+  } else {
+    proState.textContent = translate(paused ? 'proStatePaused' : 'proStateFree');
+  }
+  proState.className = view.active ? 'state state-active' : 'state';
+  proHint.hidden = view.active;
+  proForm.hidden = view.active;
+  proGetCode.hidden = view.active;
+  proActions.hidden = !view.hasCode;
+  if (proNote) setProMessage(proMsg, proNote.text, proNote.tone, proNote.withTrialLink);
+  else if (paused) setProMessage(proMsg, translate('proPausedNote'), 'info');
+  else if (view.error && !view.active) setProMessage(proMsg, translate(PRO_ERRORS[view.error]), 'error');
+  else proMsg.replaceChildren();
+  applyDecoyMode(decoySetting);
+  applyCheckFiles(checkFilesSetting);
+  renderProTags();
+}
+
+/** Without Pro, the Pro features say so where they are. */
+function renderProTags(): void {
+  for (const node of [lblDecoyMode, lblCheckFiles, addRuleBtn, importTermsBtn]) {
+    node.querySelector('.pro-tag')?.remove();
+    if (proView.active) continue;
+    const tag = document.createElement('span');
+    tag.className = 'pro-tag';
+    tag.textContent = translate('proBadge');
+    node.append(tag);
+  }
+}
+
+async function proRequest(action: 'proActivate' | 'proCheck', code?: string): Promise<void> {
+  proActivateBtn.disabled = proCheckBtn.disabled = true;
+  const label = action === 'proActivate' ? proActivateBtn : proCheckBtn;
+  label.textContent = translate('proChecking');
+  try {
+    const res = (await chrome.runtime.sendMessage({ action, code })) as
+      | { ok: boolean; error?: ProError; view: ProView }
+      | undefined;
+    if (!res) throw new Error('no answer');
+    if (res.ok && res.view.active) proCode.value = '';
+    renderPro(res.view, res.ok && res.view.active
+      ? { text: translate('proActivated'), tone: 'ok' }
+      : { text: translate(PRO_ERRORS[res.error ?? 'failed']), tone: 'error' });
+  } catch {
+    renderPro(proView, { text: translate('proErrFailed'), tone: 'error' });
+  } finally {
+    proActivateBtn.disabled = proCheckBtn.disabled = false;
+    proActivateBtn.textContent = translate('proActivate');
+    proCheckBtn.textContent = translate('proCheckAgain');
+  }
+}
+
 function applyCheckFiles(enabled: boolean): void {
+  enabled = enabled && proView.active;
   checkFilesToggle.checked = enabled;
   checkFilesState.textContent = enabled ? translate('enabled') : translate('disabled');
   checkFilesState.className = enabled ? 'state state-active' : 'state state-inactive';
 }
 
 function applyDecoyMode(enabled: boolean): void {
+  enabled = enabled && proView.active;
   decoyModeToggle.checked = enabled;
   decoyModeState.textContent = enabled ? translate('enabled') : translate('disabled');
   decoyModeState.className = enabled ? 'state state-active' : 'state state-inactive';
@@ -224,8 +345,7 @@ function renderLabels(): void {
   selectedLangName.textContent = LANG_NAMES[langSelect.value] || 'English';
   applyEnabled(toggle.checked);
   applyAutoRedact(autoRedactToggle.checked);
-  applyDecoyMode(decoyModeToggle.checked);
-  applyCheckFiles(checkFilesToggle.checked);
+  renderPro(proView);
 }
 
 // ── History ───────────────────────────────────────────────────────────────────
@@ -396,6 +516,10 @@ async function renderRules(): Promise<void> {
     editBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>`;
     editBtn.title = translate('editRule');
     editBtn.addEventListener('click', () => {
+      if (!proView.active) {
+        needPro('proNeedRules', rulesMsg);
+        return;
+      }
       openEditRule(rule);
     });
     actions.appendChild(editBtn);
@@ -435,7 +559,13 @@ let editingRuleId: string | null = null;
  *  name is saved back in English and keeps following the language. */
 let editingRuleName = '';
 
-addRuleBtn.addEventListener('click', () => openAddRule());
+addRuleBtn.addEventListener('click', () => {
+  if (!proView.active) {
+    needPro('proNeedRules', rulesMsg);
+    return;
+  }
+  openAddRule();
+});
 addRuleBack.addEventListener('click', () => closeAddRule());
 
 function openAddRule(): void {
@@ -676,8 +806,10 @@ async function init(): Promise<void> {
   scrubbedEl.textContent = String(stats.promptsScrubbed);
   caughtEl.textContent = String(stats.piiCaught);
   applyAutoRedact(!!settings.autoRedact);
-  applyCheckFiles(!!settings.checkFiles);
-  applyDecoyMode(!!settings.aliasMode);
+  decoySetting = !!settings.aliasMode;
+  checkFilesSetting = !!settings.checkFiles;
+  // Renders now, and again whenever Pro starts, renews or ends.
+  watchPro((view) => renderPro(view));
 
   // Parallel renders
   // After loadTranslations: rendered earlier, the watchlist rows came out in
@@ -712,17 +844,41 @@ autoRedactToggle.addEventListener('change', async () => {
 });
 
 checkFilesToggle.addEventListener('change', async () => {
+  if (checkFilesToggle.checked && !proView.active) {
+    checkFilesToggle.checked = false;
+    needPro('proNeedFiles');
+    return;
+  }
   const settings = await getSettings();
-  settings.checkFiles = checkFilesToggle.checked;
+  settings.checkFiles = checkFilesSetting = checkFilesToggle.checked;
   applyCheckFiles(checkFilesToggle.checked);
   await setSettings(settings);
 });
 
 decoyModeToggle.addEventListener('change', async () => {
+  if (decoyModeToggle.checked && !proView.active) {
+    decoyModeToggle.checked = false;
+    needPro('proNeedDecoy');
+    return;
+  }
   const settings = await getSettings();
-  settings.aliasMode = decoyModeToggle.checked;
+  settings.aliasMode = decoySetting = decoyModeToggle.checked;
   applyDecoyMode(decoyModeToggle.checked);
   await setSettings(settings);
+});
+
+proActivateBtn.addEventListener('click', () => void proRequest('proActivate', proCode.value));
+proCode.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') void proRequest('proActivate', proCode.value);
+});
+proCheckBtn.addEventListener('click', () => void proRequest('proCheck'));
+proRemoveBtn.addEventListener('click', async () => {
+  try {
+    const res = (await chrome.runtime.sendMessage({ action: 'proRemove' })) as { view?: ProView } | undefined;
+    renderPro(res?.view ?? FREE_VIEW, { text: translate('proRemoved'), tone: 'info' });
+  } catch {
+    renderPro(proView, { text: translate('proErrFailed'), tone: 'error' });
+  }
 });
 
 langSelect.addEventListener('change', async () => {
@@ -1038,11 +1194,21 @@ dlSampleBtn.addEventListener('click', () => {
   showTermsMsg(translate('termsSampleDownloaded'), 'info');
 });
 
-importTermsBtn.addEventListener('click', () => termsFileIn.click());
+importTermsBtn.addEventListener('click', () => {
+  if (!proView.active) {
+    needPro('proNeedWatchlist', termsMsg);
+    return;
+  }
+  termsFileIn.click();
+});
 
 termsFileIn.addEventListener('change', async () => {
   const file = termsFileIn.files?.[0];
   termsFileIn.value = '';
+  if (!proView.active) {
+    needPro('proNeedWatchlist', termsMsg);
+    return;
+  }
   if (!file) return;
   if (file.size > 512 * 1024) {
     showTermsMsg(translate('termsFileTooLarge'), 'error');

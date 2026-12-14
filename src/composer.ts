@@ -51,11 +51,28 @@ import {
 import type { InsertResponse } from './types.js';
 import { FileView, type CommitItem, type Planned } from './files/file-view.js';
 import { fileKind, fileText, maxBytes } from './files/load-file.js';
+import { getProView, watchPro } from './pro-client.js';
+import { PRO_ACCOUNT_URL } from './pro-shared.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
-/** Replacement strategy: false = mask ("e•••@g•••.com"), true = decoy mode. */
+/** Replacement strategy: false = mask ("e•••@g•••.com"), true = decoy mode.
+ *  The one in effect: decoys need Sether Pro (see setAliasMode). */
 let aliasMode = false;
+/** Decoy mode as chosen, kept while Pro is off so decoys come back with it. */
+let aliasModeSetting = false;
+/** A valid Sether Pro trial or paid pass (the background worker checks it). */
+let proActive = false;
+
+function setAliasMode(setting: boolean): void {
+  aliasModeSetting = setting;
+  aliasMode = setting && proActive;
+}
+
+/** A watchlist term's action as it runs now: without Pro a decoy term masks. */
+function actionOf(term: { action?: string }): string | undefined {
+  return term.action === 'decoy' && !proActive ? 'mask' : term.action;
+}
 
 /** replacement → original for everything swapped this browser session, here or
  *  on any page. Mirrored to chrome.storage.session (memory-only, never disk). */
@@ -133,6 +150,15 @@ function applyStaticTranslations(): void {
   });
   decoyModeBtn.textContent = `🎭 ${translate('decoyMode')}`;
   document.title = translate('composerTitle');
+  renderProTags();
+}
+
+/** Without Pro, the Pro features say so where they are. */
+function renderProTags(): void {
+  for (const btn of [decoyModeBtn, attachBtn]) {
+    btn.querySelector('.pro-tag')?.remove();
+    if (!proActive) btn.append(el('span', 'pro-tag', translate('proBadge')));
+  }
 }
 
 // ── Vault ─────────────────────────────────────────────────────────────────────
@@ -203,8 +229,9 @@ function plan(
   const term = termForType(m.type);
   if (term) {
     if (term.replacement && term.replacement !== m.value) return { replacement: term.replacement, decoy: false };
-    if (term.action === 'decoy') return { replacement: aliasVault.aliasFor(aliasTypeFor(m.value), m.value), decoy: true };
-    if (term.action === 'redact') return { replacement: redactPlaceholderFor(m.value), decoy: false };
+    const action = actionOf(term);
+    if (action === 'decoy') return { replacement: aliasVault.aliasFor(aliasTypeFor(m.value), m.value), decoy: true };
+    if (action === 'redact') return { replacement: redactPlaceholderFor(m.value), decoy: false };
     // A mask is shared by every value of the same shape. If this one already
     // stands for a different value (earlier, or in this same scrub), restore
     // would bring that one back instead: use the value's label.
@@ -222,7 +249,8 @@ function plan(
 function termMask(m: Match): string | null {
   const term = termForType(m.type);
   if (!term || (term.replacement && term.replacement !== m.value)) return null;
-  if (term.action === 'decoy' || term.action === 'redact') return null;
+  const action = actionOf(term);
+  if (action === 'decoy' || action === 'redact') return null;
   return maskValue(m.value, m.type);
 }
 
@@ -430,6 +458,16 @@ function renderReply(): void {
 
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
+/** A Pro feature was asked for without Pro: say so, with the way to the trial. */
+function showProNotice(text: string): void {
+  showNotice(text, 'info', true);
+  const link = el('a', 'notice-link', translate('proStartTrial'));
+  link.href = PRO_ACCOUNT_URL;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  noticeEl.append(' ', link);
+}
+
 function showNotice(text: string, tone: 'warn' | 'ok' | 'info', sticky = false): void {
   clearTimeout(noticeTimer);
   noticeEl.textContent = text;
@@ -497,8 +535,12 @@ async function insertPrompt(): Promise<void> {
 }
 
 async function setMode(decoy: boolean): Promise<void> {
-  if (decoy === aliasMode) return;
-  aliasMode = decoy;
+  if (decoy && !proActive) {
+    showProNotice(translate('proNeedDecoy'));
+    return;
+  }
+  if (decoy === aliasMode && decoy === aliasModeSetting) return;
+  setAliasMode(decoy);
   renderMode();
   render();
   try {
@@ -617,6 +659,10 @@ const fileView = new FileView(byId<HTMLElement>('fileView'), {
 async function openFiles(files: readonly File[]): Promise<void> {
   const file = files[0];
   if (!file) return;
+  if (!proActive) {
+    showProNotice(translate('proNeedFiles'));
+    return;
+  }
   if (files.length > 1) showNotice(translate('fileOneAtATime', file.name), 'info');
   const kind = fileKind(file);
   if (!kind) {
@@ -768,7 +814,7 @@ function wire(): void {
     if (area === 'session' && changes[FILE_PENDING_KEY]?.newValue) void takeHeldFile();
     if (area !== 'local') return;
     if (changes.settings) {
-      aliasMode = changes.settings.newValue?.aliasMode ?? false;
+      setAliasMode(changes.settings.newValue?.aliasMode ?? false);
       renderMode();
       void loadTranslations().then(() => {
         applyStaticTranslations();
@@ -783,9 +829,11 @@ function wire(): void {
 
 async function boot(): Promise<void> {
   await loadTranslations();
+  // Before anything opens: a file held for this Composer needs to know.
+  proActive = (await getProView()).active;
   applyStaticTranslations();
   try {
-    aliasMode = (await getSettings()).aliasMode ?? false;
+    setAliasMode((await getSettings()).aliasMode ?? false);
     applyCustomRules(await getCustomRules());
     applyCustomTerms(await getCustomTerms());
   } catch { /* storage unavailable: built-in detectors, mask mode */ }
@@ -806,6 +854,14 @@ async function boot(): Promise<void> {
   } catch { /* no windows API: take whatever arrives */ }
 
   wire();
+  watchPro((view) => {
+    if (view.active === proActive) return;
+    proActive = view.active;
+    setAliasMode(aliasModeSetting);
+    renderProTags();
+    renderMode();
+    render();
+  });
   draft.value = await getComposerDraft();
   renderMode();
   render();
