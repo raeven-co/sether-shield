@@ -7,6 +7,8 @@
 //   nothing found → the file goes through as if Sether were not there
 //   something found → it waits: clean it in the Composer, send anyway, remove
 //   unreadable → it waits: send anyway, or remove
+//   no check left (free checks spent, no Pro) → it waits unchecked: remove,
+//     or send without a check
 // Handing a file back to the site uses the same route it came by: a paste, a
 // drop, or the site's own file input. Shipped off by default (beta) until it
 // is proven on each chat site's upload path.
@@ -24,7 +26,8 @@ export interface Finding {
 
 export interface HeldFile {
   file: File;
-  status: 'checking' | 'clean' | 'flagged' | 'unreadable' | 'skipped';
+  /** unchecked: no check could be taken (free checks spent); the user decides. */
+  status: 'checking' | 'clean' | 'flagged' | 'unreadable' | 'skipped' | 'unchecked';
   findings: Finding[];
 }
 
@@ -45,6 +48,10 @@ export interface GateDeps {
   t(key: string, ...subs: string[]): string;
   /** The chat box, for a file going back by paste when its target is gone. */
   editor(): HTMLElement | null;
+  /** Take the use a successful check costs (free tries without Pro). Called
+   *  once per readable file after the read works. False: that file and any
+   *  still waiting stay unchecked. */
+  claim?(): Promise<boolean>;
 }
 
 type ReadResult = { ok: true; texts: string[] } | { ok: false; reason: string };
@@ -168,26 +175,34 @@ export class FileGate {
 
   async #check(files: File[], via: Via): Promise<void> {
     const id = ++this.#seq;
-    const hold: Hold = {
-      id,
-      via,
-      files: files.map((file) => ({ file, status: fileKind(file) ? 'checking' : 'skipped', findings: [] })),
+    // Too large to read is known before reading: such a file costs no free check.
+    // A failed/password read also costs nothing: the use is taken only after a
+    // successful read, one use per file (matches the popup "one file" copy).
+    const statusOf = (file: File): HeldFile['status'] => {
+      const kind = fileKind(file);
+      if (!kind) return 'skipped';
+      return file.size > maxBytes(kind) ? 'unreadable' : 'checking';
     };
+    const hold: Hold = { id, via, files: files.map((file) => ({ file, status: statusOf(file), findings: [] })) };
     this.#hold = hold;
     this.#deps.render(hold);
     for (const h of hold.files) {
       if (h.status !== 'checking') continue;
-      const kind = fileKind(h.file);
-      if (!kind || h.file.size > maxBytes(kind)) {
-        h.status = 'unreadable';
-        continue;
-      }
       const res = await this.#read(h.file);
       if (this.#hold?.id !== id) return; // sent or removed while reading
       if (!res.ok) {
         h.status = 'unreadable';
+        this.#deps.render(hold);
         continue;
       }
+      if (this.#deps.claim && !(await this.#deps.claim())) {
+        if (this.#hold?.id !== id) return;
+        h.status = 'unchecked';
+        for (const rest of hold.files) if (rest.status === 'checking') rest.status = 'unchecked';
+        this.#deps.render(hold);
+        return;
+      }
+      if (this.#hold?.id !== id) return;
       const seen = new Map<string, Finding>();
       for (const text of res.texts) {
         for (const f of this.#deps.detect(text)) seen.set(`${f.type}:${f.value}`, { type: f.type, value: f.value });

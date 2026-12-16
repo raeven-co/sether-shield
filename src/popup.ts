@@ -4,6 +4,7 @@
 import {
   getSettings,
   setSettings,
+  uiLanguage,
   getStats,
   getRedactionHistory,
   deleteRedactionRecord,
@@ -28,8 +29,11 @@ import {
 } from './storage.js';
 
 import type { CustomRule, StatusResponse } from './types.js';
-import { watchPro } from './pro-client.js';
-import { FREE_VIEW, PRO_ACCOUNT_URL, type ProError, type ProView } from './pro-shared.js';
+import { openProPage, watchPro } from './pro-client.js';
+import { FREE_VIEW, type ProError, type ProFeature, type ProView } from './pro-shared.js';
+import { claimTry, watchTries } from './tries-client.js';
+import { PRO_FEATURES, WELCOME_TRIES, formatDuration, tryViewsOf, waitLeft, type TryView, type TryViews } from './tries.js';
+import { FEATURE_ICONS, TRIES_CSS, featureName, progressRing, readyWhen, tryTag, useNote, waitCard } from './tries-ui.js';
 import { isRegexSafe, categoryKey } from './detector.js';
 import { parseTermsFile, sampleTermsFile, type CustomTerm } from './terms.js';
 import { openComposer } from './open-composer.js';
@@ -111,6 +115,8 @@ const proActions = $('proActions');
 const proCheckBtn = $<HTMLButtonElement>('proCheckBtn');
 const proRemoveBtn = $<HTMLButtonElement>('proRemoveBtn');
 const proMsg = $('proMsg');
+const tryMeter = $('tryMeter');
+const tryList = $('tryList');
 const rulesMsg = $('rulesMsg');
 const lblScrubbedCap = $('lblScrubbedCap');
 const lblCaughtCap = $('lblCaughtCap');
@@ -144,6 +150,7 @@ const customGroup = $('customGroup');
 const customPatternIn = $<HTMLInputElement>('customPatternIn');
 const patternErr = $('patternErr');
 const saveRuleBtn = $<HTMLButtonElement>('saveRuleBtn');
+const ruleSaveMsg = $<HTMLDivElement>('ruleSaveMsg');
 
 // Replacement Group Elements
 const replacementGroup = $('replacementGroup');
@@ -207,26 +214,125 @@ function formatDay(ms: number): string {
   }
 }
 
-function setProMessage(where: HTMLElement, text: string, tone: 'ok' | 'error' | 'info', withTrialLink = false): void {
+function setProMessage(where: HTMLElement, text: string, tone: 'ok' | 'error' | 'info'): void {
   where.replaceChildren(text);
   where.style.color = tone === 'ok' ? 'var(--green, #10b981)' : tone === 'error' ? '#ef4444' : 'var(--text-muted)';
-  if (!withTrialLink) return;
-  const link = document.createElement('a');
-  link.href = PRO_ACCOUNT_URL;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.textContent = translate('proStartTrial');
-  where.append(' ', link);
 }
 
-type ProNote = { text: string; tone: 'ok' | 'error' | 'info'; withTrialLink?: boolean };
+type ProNote = { text: string; tone: 'ok' | 'error' | 'info' };
 /** What the user's last Pro action said. Kept until Pro itself changes. */
 let proNote: ProNote | undefined;
 
-/** A Pro feature was asked for without Pro. */
-function needPro(key: string, where: HTMLElement = proMsg): void {
-  if (where === proMsg) proNote = { text: translate(key), tone: 'info', withTrialLink: true };
-  setProMessage(where, translate(key), 'info', true);
+// ── Free tries of the Pro features (tries.ts) ─────────────────────────────────
+
+let tries: TryViews = tryViewsOf(undefined);
+let tryTimer: ReturnType<typeof setInterval> | undefined;
+
+/** Pro, or a free use of this feature ready now. */
+function canUse(feature: ProFeature): boolean {
+  return proView.active || tries[feature].ready;
+}
+
+/** A feature's free use is spent: the card where the user acted. In the Pro
+ *  card it stands in for the trial link above it, not beside it. */
+function showWait(feature: ProFeature, where: HTMLElement): void {
+  if (where === proMsg) proNote = undefined;
+  const card = waitCard({
+    feature,
+    view: tries[feature],
+    t: translate,
+    lang: uiLanguage(),
+    compact: true,
+    live: !where.closest('[role="status"], [aria-live]'),
+    onTrial: () => openProPage('account'),
+    onDismiss: () => {
+      where.replaceChildren();
+      proGetCode.hidden = proView.active;
+    },
+  });
+  where.replaceChildren(card.el);
+  where.style.color = '';
+  if (where === proMsg) proGetCode.hidden = true;
+  card.el.scrollIntoView({ block: 'nearest' });
+}
+
+/** Take a free use (none under Pro). Refused, the card shows in `where`;
+ *  granted, the note ("Decoys: free use 2 of 5.") is returned for display. */
+async function useFeature(feature: ProFeature, where: HTMLElement): Promise<{ ok: boolean; note: string | null }> {
+  const res = await claimTry(feature);
+  renderTries(res.tries);
+  if (!res.ok) showWait(feature, where);
+  return { ok: res.ok, note: useNote(feature, res, translate) };
+}
+
+/** One row of the "Try Pro free" meter, with a ticker when it is waiting. */
+function tryRow(feature: ProFeature, view: TryView): { el: HTMLLIElement; tick?: () => void } {
+  const row = document.createElement('li');
+  row.className = 'try-row';
+  const icon = document.createElement('span');
+  icon.className = 'try-ico';
+  icon.textContent = FEATURE_ICONS[feature];
+  icon.setAttribute('aria-hidden', 'true');
+  const name = document.createElement('span');
+  name.className = 'try-name';
+  name.textContent = featureName(feature, translate);
+  const status = document.createElement('span');
+  status.className = 'try-status';
+  row.append(icon, name, status);
+
+  if (view.welcomeLeft > 0) {
+    const dots = document.createElement('span');
+    dots.className = 'try-dots';
+    dots.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < WELCOME_TRIES; i++) {
+      const dot = document.createElement('span');
+      dot.className = i < view.welcomeLeft ? 'dot on' : 'dot';
+      dots.append(dot);
+    }
+    const left = document.createElement('span');
+    left.textContent = translate('tryStatusLeft', String(view.welcomeLeft), String(WELCOME_TRIES));
+    status.append(dots, left);
+    return { el: row };
+  }
+  if (view.ready || view.nextAt === null) {
+    status.classList.add('ready');
+    status.textContent = translate('tryStatusReady');
+    return { el: row };
+  }
+  status.classList.add('wait');
+  const nextAt = view.nextAt;
+  const ring = progressRing('', 16);
+  const time = document.createElement('span');
+  time.className = 'try-time';
+  time.setAttribute('aria-hidden', 'true');
+  // Read once, as a time of day; the ticking wait is for the eye.
+  const spoken = document.createElement('span');
+  spoken.className = 'swc-sr';
+  spoken.textContent = translate('tryBackAt', readyWhen(nextAt, translate, uiLanguage()));
+  status.append(ring.el, time, spoken);
+  const tick = (): void => {
+    const now = Date.now();
+    ring.set(waitLeft(view, now));
+    time.textContent = formatDuration(nextAt - now, uiLanguage());
+  };
+  tick();
+  return { el: row, tick };
+}
+
+/** The meter in the Pro card (Free only), the tags and the two toggles. */
+function renderTries(views: TryViews = tries): void {
+  tries = views;
+  clearInterval(tryTimer);
+  tryMeter.hidden = proView.active;
+  if (!proView.active) {
+    const rows = PRO_FEATURES.map((f) => tryRow(f, tries[f]));
+    tryList.replaceChildren(...rows.map((r) => r.el));
+    const ticking = rows.flatMap((r) => (r.tick ? [r.tick] : []));
+    if (ticking.length) tryTimer = setInterval(() => ticking.forEach((tick) => tick()), 1000);
+  }
+  applyDecoyMode(decoySetting);
+  applyCheckFiles(checkFilesSetting);
+  renderProTags();
 }
 
 function renderPro(view: ProView, message?: ProNote): void {
@@ -244,25 +350,30 @@ function renderPro(view: ProView, message?: ProNote): void {
   proState.className = view.active ? 'state state-active' : 'state';
   proHint.hidden = view.active;
   proForm.hidden = view.active;
-  proGetCode.hidden = view.active;
   proActions.hidden = !view.hasCode;
-  if (proNote) setProMessage(proMsg, proNote.text, proNote.tone, proNote.withTrialLink);
+  if (proNote) setProMessage(proMsg, proNote.text, proNote.tone);
   else if (paused) setProMessage(proMsg, translate('proPausedNote'), 'info');
   else if (view.error && !view.active) setProMessage(proMsg, translate(PRO_ERRORS[view.error]), 'error');
-  else proMsg.replaceChildren();
-  applyDecoyMode(decoySetting);
-  applyCheckFiles(checkFilesSetting);
-  renderProTags();
+  else if (!proMsg.querySelector('.swc')) proMsg.replaceChildren();
+  // A spent feature's card offers the trial itself: no second link above it.
+  proGetCode.hidden = view.active || proMsg.querySelector('.swc') !== null;
+  renderTries();
 }
 
-/** Without Pro, the Pro features say so where they are. */
+/** Without Pro, each Pro feature shows its free uses: "3 free", "⏳ 23h 59m". */
 function renderProTags(): void {
-  for (const node of [lblDecoyMode, lblCheckFiles, addRuleBtn, importTermsBtn]) {
+  const tagged: [HTMLElement, ProFeature][] = [
+    [lblDecoyMode, 'decoy'],
+    [lblCheckFiles, 'files'],
+    [addRuleBtn, 'rules'],
+    [importTermsBtn, 'watchlist'],
+  ];
+  for (const [node, feature] of tagged) {
     node.querySelector('.pro-tag')?.remove();
     if (proView.active) continue;
     const tag = document.createElement('span');
-    tag.className = 'pro-tag';
-    tag.textContent = translate('proBadge');
+    tag.className = tries[feature].ready ? 'pro-tag' : 'pro-tag wait';
+    tag.textContent = tryTag(tries[feature], translate, uiLanguage());
     node.append(tag);
   }
 }
@@ -289,18 +400,36 @@ async function proRequest(action: 'proActivate' | 'proCheck', code?: string): Pr
   }
 }
 
-function applyCheckFiles(enabled: boolean): void {
-  enabled = enabled && proView.active;
-  checkFilesToggle.checked = enabled;
-  checkFilesState.textContent = enabled ? translate('enabled') : translate('disabled');
-  checkFilesState.className = enabled ? 'state state-active' : 'state state-inactive';
+function applyToggleState(stateEl: HTMLElement, on: boolean): void {
+  stateEl.textContent = on ? translate('enabled') : translate('disabled');
+  stateEl.className = on ? 'state state-active' : 'state state-inactive';
 }
 
+/** On with its free checks spent, the file check still holds every file (the
+ *  user sends or removes it): it stays on and says when checking is back. */
+function applyCheckFiles(enabled: boolean): void {
+  checkFilesToggle.checked = enabled;
+  const nextAt = tries.files.nextAt;
+  if (enabled && !canUse('files') && nextAt !== null) {
+    checkFilesState.textContent = translate('tryFilesHeldState', readyWhen(nextAt, translate, uiLanguage()));
+    checkFilesState.className = 'state state-wait';
+    return;
+  }
+  applyToggleState(checkFilesState, enabled);
+}
+
+/** On with no decoy left, labels go in instead: it shows off and says when
+ *  decoys are back. The setting itself is kept. */
 function applyDecoyMode(enabled: boolean): void {
-  enabled = enabled && proView.active;
-  decoyModeToggle.checked = enabled;
-  decoyModeState.textContent = enabled ? translate('enabled') : translate('disabled');
-  decoyModeState.className = enabled ? 'state state-active' : 'state state-inactive';
+  const on = enabled && canUse('decoy');
+  decoyModeToggle.checked = on;
+  const nextAt = tries.decoy.nextAt;
+  if (enabled && !on && nextAt !== null) {
+    decoyModeState.textContent = translate('tryBackAt', readyWhen(nextAt, translate, uiLanguage()));
+    decoyModeState.className = 'state state-wait';
+    return;
+  }
+  applyToggleState(decoyModeState, on);
 }
 
 function timeAgo(ts: number): string {
@@ -515,13 +644,8 @@ async function renderRules(): Promise<void> {
     editBtn.className = 'rule-edit';
     editBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>`;
     editBtn.title = translate('editRule');
-    editBtn.addEventListener('click', () => {
-      if (!proView.active) {
-        needPro('proNeedRules', rulesMsg);
-        return;
-      }
-      openEditRule(rule);
-    });
+    // Editing a rule you have is free: fixing a typo shouldn't cost a use.
+    editBtn.addEventListener('click', () => openEditRule(rule));
     actions.appendChild(editBtn);
 
     if (!rule.builtIn) {
@@ -560,8 +684,8 @@ let editingRuleId: string | null = null;
 let editingRuleName = '';
 
 addRuleBtn.addEventListener('click', () => {
-  if (!proView.active) {
-    needPro('proNeedRules', rulesMsg);
+  if (!canUse('rules')) {
+    showWait('rules', rulesMsg);
     return;
   }
   openAddRule();
@@ -641,6 +765,7 @@ function openEditRule(rule: CustomRule): void {
 
 function closeAddRule(): void {
   addRuleOverlay.classList.remove('open');
+  ruleSaveMsg.replaceChildren();
 }
 
 // Type picker
@@ -773,6 +898,15 @@ saveRuleBtn.addEventListener('click', async () => {
 
   if (!pattern) return;
 
+  // Saving a new rule is the use (opening the editor, and edits, are free).
+  // Refused, the editor stays open with the card, so the rule is not lost.
+  // The button waits for the answer: a double click must not save (or count) twice.
+  saveRuleBtn.disabled = true;
+  const use = editingRuleId ? { ok: true, note: null } : await useFeature('rules', ruleSaveMsg);
+  if (!use.ok) {
+    saveRuleBtn.disabled = false;
+    return;
+  }
   if (editingRuleId) {
     const keptName = name === ruleDisplayName(editingRuleName) ? editingRuleName : name;
     await updateCustomRule(editingRuleId, { name: keptName, pattern, flags, replacement });
@@ -783,6 +917,7 @@ saveRuleBtn.addEventListener('click', async () => {
   closeAddRule();
   notifyContentScript();
   await renderRules();
+  if (use.note) setProMessage(rulesMsg, use.note, 'info');
 });
 
 // ── Initialize ────────────────────────────────────────────────────────────────
@@ -808,8 +943,13 @@ async function init(): Promise<void> {
   applyAutoRedact(!!settings.autoRedact);
   decoySetting = !!settings.aliasMode;
   checkFilesSetting = !!settings.checkFiles;
+  const style = document.createElement('style');
+  style.textContent = TRIES_CSS;
+  document.head.append(style);
   // Renders now, and again whenever Pro starts, renews or ends.
   watchPro((view) => renderPro(view));
+  // And whenever a free use is taken anywhere, or one comes back.
+  watchTries((views) => renderTries(views));
 
   // Parallel renders
   // After loadTranslations: rendered earlier, the watchlist rows came out in
@@ -843,12 +983,8 @@ autoRedactToggle.addEventListener('change', async () => {
   await setSettings(settings);
 });
 
+// Free to switch on at any time: with no check left it holds files instead.
 checkFilesToggle.addEventListener('change', async () => {
-  if (checkFilesToggle.checked && !proView.active) {
-    checkFilesToggle.checked = false;
-    needPro('proNeedFiles');
-    return;
-  }
   const settings = await getSettings();
   settings.checkFiles = checkFilesSetting = checkFilesToggle.checked;
   applyCheckFiles(checkFilesToggle.checked);
@@ -856,9 +992,9 @@ checkFilesToggle.addEventListener('change', async () => {
 });
 
 decoyModeToggle.addEventListener('change', async () => {
-  if (decoyModeToggle.checked && !proView.active) {
+  if (decoyModeToggle.checked && !canUse('decoy')) {
     decoyModeToggle.checked = false;
-    needPro('proNeedDecoy');
+    showWait('decoy', proMsg);
     return;
   }
   const settings = await getSettings();
@@ -1195,8 +1331,8 @@ dlSampleBtn.addEventListener('click', () => {
 });
 
 importTermsBtn.addEventListener('click', () => {
-  if (!proView.active) {
-    needPro('proNeedWatchlist', termsMsg);
+  if (!canUse('watchlist')) {
+    showWait('watchlist', termsMsg);
     return;
   }
   termsFileIn.click();
@@ -1205,10 +1341,6 @@ importTermsBtn.addEventListener('click', () => {
 termsFileIn.addEventListener('change', async () => {
   const file = termsFileIn.files?.[0];
   termsFileIn.value = '';
-  if (!proView.active) {
-    needPro('proNeedWatchlist', termsMsg);
-    return;
-  }
   if (!file) return;
   if (file.size > 512 * 1024) {
     showTermsMsg(translate('termsFileTooLarge'), 'error');
@@ -1223,11 +1355,14 @@ termsFileIn.addEventListener('change', async () => {
       showTermsMsg(firstText || translate('termsNoneFound'), 'error');
       return;
     }
+    // A file that imports is the use; one with nothing usable costs nothing.
+    const use = await useFeature('watchlist', termsMsg);
+    if (!use.ok) return;
     await setCustomTerms(terms);
     await renderTerms();
     // An unknown action or an ignored replacement still imports the line.
     const skipped = issues.filter((i) => SKIPPING_ISSUES.has(i.key)).length;
-    const notes = [skipped > 0 ? translate('termsLinesSkipped', String(skipped)) : '', firstText].filter(Boolean);
+    const notes = [skipped > 0 ? translate('termsLinesSkipped', String(skipped)) : '', firstText, use.note ?? ''].filter(Boolean);
     showTermsMsg(`✓ ${[translate('termsImported', String(terms.length)), ...notes].join(' ')}`, 'success');
   } catch {
     showTermsMsg(translate('termsReadFailed'), 'error');

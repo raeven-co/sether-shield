@@ -36,6 +36,7 @@ import {
   getCustomTerms,
   getSettings,
   setSettings,
+  uiLanguage,
   bumpStats,
   addRedactionRecord,
   loadSessionVault,
@@ -51,27 +52,44 @@ import {
 import type { InsertResponse } from './types.js';
 import { FileView, type CommitItem, type Planned } from './files/file-view.js';
 import { fileKind, fileText, maxBytes } from './files/load-file.js';
-import { getProView, watchPro } from './pro-client.js';
-import { PRO_ACCOUNT_URL } from './pro-shared.js';
+import { getProView, openProPage, watchPro } from './pro-client.js';
+import type { ProFeature } from './pro-shared.js';
+import { claimTry, getTries, watchTries } from './tries-client.js';
+import { tryViewsOf, type TryViews } from './tries.js';
+import { TRIES_CSS, tryTag, useNote, waitCard } from './tries-ui.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
 /** Replacement strategy: false = mask ("e•••@g•••.com"), true = decoy mode.
- *  The one in effect: decoys need Sether Pro (see setAliasMode). */
+ *  The one in effect: decoys need Pro or a free use (see decoysAvailable). */
 let aliasMode = false;
-/** Decoy mode as chosen, kept while Pro is off so decoys come back with it. */
+/** Decoy mode as chosen, kept while no decoy is available so decoys come back
+ *  with Pro or the next free use. */
 let aliasModeSetting = false;
 /** A valid Sether Pro trial or paid pass (the background worker checks it). */
 let proActive = false;
+/** Free uses of the Pro features left on this device (see tries.ts). */
+let tries: TryViews = tryViewsOf(undefined);
+/** This draft already took a free decoy use. One use covers the draft until
+ *  it is cleared. */
+let decoyGrant = false;
+
+function decoysAvailable(): boolean {
+  return proActive || decoyGrant || tries.decoy.ready;
+}
+
+function syncAliasMode(): void {
+  aliasMode = aliasModeSetting && decoysAvailable();
+}
 
 function setAliasMode(setting: boolean): void {
   aliasModeSetting = setting;
-  aliasMode = setting && proActive;
+  syncAliasMode();
 }
 
-/** A watchlist term's action as it runs now: without Pro a decoy term masks. */
+/** A watchlist term's action as it runs now: with no decoy available a decoy term masks. */
 function actionOf(term: { action?: string }): string | undefined {
-  return term.action === 'decoy' && !proActive ? 'mask' : term.action;
+  return term.action === 'decoy' && !decoysAvailable() ? 'mask' : term.action;
 }
 
 /** replacement → original for everything swapped this browser session, here or
@@ -150,15 +168,55 @@ function applyStaticTranslations(): void {
   });
   decoyModeBtn.textContent = `🎭 ${translate('decoyMode')}`;
   document.title = translate('composerTitle');
-  renderProTags();
+  renderTryTags();
 }
 
-/** Without Pro, the Pro features say so where they are. */
-function renderProTags(): void {
-  for (const btn of [decoyModeBtn, attachBtn]) {
+/** Without Pro, the Pro features show their free uses: "3 free", "⏳ 23h 59m". */
+function renderTryTags(): void {
+  const tags: [HTMLButtonElement, ProFeature, boolean][] = [
+    [decoyModeBtn, 'decoy', proActive || decoyGrant],
+    [attachBtn, 'files', proActive],
+  ];
+  for (const [btn, feature, unlimited] of tags) {
     btn.querySelector('.pro-tag')?.remove();
-    if (!proActive) btn.append(el('span', 'pro-tag', translate('proBadge')));
+    if (unlimited) continue;
+    const view = tries[feature];
+    btn.append(el('span', view.ready ? 'pro-tag' : 'pro-tag wait', tryTag(view, translate, uiLanguage())));
   }
+}
+
+/** New counts (a use taken here or anywhere, or a wait over): redraw what depends on them. */
+function applyTries(views: TryViews): void {
+  tries = views;
+  syncAliasMode();
+  renderTryTags();
+  renderMode();
+  render();
+}
+
+/** Use a Pro feature once: Pro is never counted, Free takes a free use. With
+ *  none left, the countdown card says when the next one is ready. */
+async function claimFeature(feature: ProFeature, onGranted?: () => void): Promise<boolean> {
+  const res = await claimTry(feature);
+  if (res.ok) onGranted?.();
+  applyTries(res.tries);
+  if (!res.ok) {
+    showWaitCard(feature);
+    return false;
+  }
+  const note = useNote(feature, res, translate);
+  if (note) showNotice(note, 'info');
+  return true;
+}
+
+/** A decoy use being asked for: a double click waits on the same answer. */
+let decoyClaim: Promise<boolean> | null = null;
+
+/** Decoys for this draft: free under Pro, else one free use until it is cleared. */
+function claimDecoy(): Promise<boolean> {
+  if (proActive || decoyGrant) return Promise.resolve(true);
+  decoyClaim ??= claimFeature('decoy', () => { decoyGrant = true; }).finally(() => { decoyClaim = null; });
+  return decoyClaim;
 }
 
 // ── Vault ─────────────────────────────────────────────────────────────────────
@@ -274,8 +332,19 @@ function writeDraft(text: string): void {
  *  already swapped: detection is anchor-based ("my name is Ada Obi"), so a
  *  later bare "Ada Obi" goes unflagged, but once the user decided a value is
  *  sensitive, every occurrence is (same rule as the page's sweepRemaining). */
-function protect(selected: typeof findings): void {
+async function protect(chosen: typeof findings): Promise<void> {
+  let selected = chosen;
   if (selected.length === 0 || !findingsAreCurrent()) return;
+  if (selected.some((f) => f.decoy) && !proActive && !decoyGrant) {
+    const text = draft.value;
+    const granted = await claimDecoy();
+    if (draft.value !== text) return; // edited meanwhile: the user looks again
+    if (!granted) {
+      // No decoy left: the same items get the labels the rows now show.
+      const keys = new Set(selected.map((f) => keyOf(f.match)));
+      selected = findings.filter((f) => keys.has(keyOf(f.match)));
+    }
+  }
   const swaps: Swap[] = selected.map((f) => ({ start: f.match.start, end: f.match.end, replacement: f.replacement }));
   let text = applySwaps(draft.value, swaps);
   for (const f of selected) record(f.match.value, f.replacement, f.match.type, f.decoy);
@@ -374,7 +443,7 @@ function findingRow(f: (typeof findings)[number]): HTMLLIElement {
   accept.type = 'button';
   accept.title = translate('accept');
   accept.setAttribute('aria-label', translate('accept'));
-  accept.addEventListener('click', () => protect([f]));
+  accept.addEventListener('click', () => void protect([f]));
   const dismiss = el('button', 'match-dismiss', '×');
   dismiss.type = 'button';
   dismiss.title = translate('dismiss');
@@ -405,6 +474,13 @@ function findingsAreCurrent(): boolean {
 function render(): void {
   const text = draft.value;
   renderedText = text;
+  if (decoyGrant && !text.trim()) {
+    // Cleared: the next prompt takes its own free decoy.
+    decoyGrant = false;
+    syncAliasMode();
+    renderTryTags();
+    renderMode();
+  }
   const fresh = detect(text)
     .filter((m) => !isApplied(m.value) && !straddlesAppliedLabel(text, m, isApplied) && !dismissed.has(keyOf(m)))
     .sort((a, b) => a.start - b.start);
@@ -457,19 +533,33 @@ function renderReply(): void {
 // ── Notices ───────────────────────────────────────────────────────────────────
 
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+/** Stops the countdown of the card in the notice, if one is there. */
+let stopNoticeCard: (() => void) | undefined;
 
-/** A Pro feature was asked for without Pro: say so, with the way to the trial. */
-function showProNotice(text: string): void {
-  showNotice(text, 'info', true);
-  const link = el('a', 'notice-link', translate('proStartTrial'));
-  link.href = PRO_ACCOUNT_URL;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  noticeEl.append(' ', link);
+/** A Pro feature's free use is spent: the countdown card, until dismissed. */
+function showWaitCard(feature: ProFeature): void {
+  clearTimeout(noticeTimer);
+  stopNoticeCard?.();
+  const card = waitCard({
+    feature,
+    view: tries[feature],
+    t: translate,
+    lang: uiLanguage(),
+    live: false, // #notice is the live region
+    onTrial: () => openProPage('account'),
+    onDismiss: hideNotice,
+  });
+  stopNoticeCard = card.stop;
+  noticeEl.replaceChildren(card.el);
+  noticeEl.className = 'notice notice-card';
+  noticeEl.hidden = false;
+  noticeEl.scrollIntoView({ block: 'nearest' });
 }
 
 function showNotice(text: string, tone: 'warn' | 'ok' | 'info', sticky = false): void {
   clearTimeout(noticeTimer);
+  stopNoticeCard?.();
+  stopNoticeCard = undefined;
   noticeEl.textContent = text;
   noticeEl.className = tone === 'info' ? 'notice' : `notice ${tone}`;
   noticeEl.hidden = false;
@@ -477,6 +567,8 @@ function showNotice(text: string, tone: 'warn' | 'ok' | 'info', sticky = false):
 }
 
 function hideNotice(): void {
+  stopNoticeCard?.();
+  stopNoticeCard = undefined;
   noticeEl.hidden = true;
 }
 
@@ -535,8 +627,8 @@ async function insertPrompt(): Promise<void> {
 }
 
 async function setMode(decoy: boolean): Promise<void> {
-  if (decoy && !proActive) {
-    showProNotice(translate('proNeedDecoy'));
+  if (decoy && !decoysAvailable()) {
+    showWaitCard('decoy');
     return;
   }
   if (decoy === aliasMode && decoy === aliasModeSetting) return;
@@ -655,15 +747,13 @@ const fileView = new FileView(byId<HTMLElement>('fileView'), {
 });
 
 /** Open an attached, dropped or pasted file: images and PDFs in the file
- *  view, Office and text files as text in the prompt box. One at a time. */
-async function openFiles(files: readonly File[]): Promise<void> {
+ *  view, Office and text files as text in the prompt box. One at a time.
+ *  Without Pro each file takes a free use only after Sether can open it; a
+ *  password or failed read costs nothing. A file held on a chat page
+ *  (`counted`) took its use there. */
+async function openFiles(files: readonly File[], counted = false): Promise<void> {
   const file = files[0];
   if (!file) return;
-  if (!proActive) {
-    showProNotice(translate('proNeedFiles'));
-    return;
-  }
-  if (files.length > 1) showNotice(translate('fileOneAtATime', file.name), 'info');
   const kind = fileKind(file);
   if (!kind) {
     showNotice(translate('fileUnsupported'), 'warn');
@@ -674,9 +764,25 @@ async function openFiles(files: readonly File[]): Promise<void> {
     showNotice(translate('fileTooBig', String(Math.round(limit / (1024 * 1024)))), 'warn');
     return;
   }
+  if (files.length > 1) showNotice(translate('fileOneAtATime', file.name), 'info');
+  // Spent: refuse before opening the view. Ready: open first so a password or
+  // failed read costs nothing; then take the use (another tab may have spent it).
+  if (!counted && !proActive && !tries.files.ready) {
+    showWaitCard('files');
+    return;
+  }
+  const takeUse = async (): Promise<boolean> => {
+    if (counted || proActive) return true;
+    return claimFeature('files');
+  };
   if (kind === 'image' || kind === 'pdf') {
     promptView.hidden = true;
-    await fileView.open(file, kind);
+    const opened = await fileView.open(file, kind);
+    if (!opened) return;
+    if (!(await takeUse())) {
+      fileView.close();
+      return;
+    }
     return;
   }
   try {
@@ -685,6 +791,7 @@ async function openFiles(files: readonly File[]): Promise<void> {
       showNotice(translate('fileNoText', file.name), 'info');
       return;
     }
+    if (!(await takeUse())) return;
     if (fileView.isOpen) fileView.close();
     writeDraft(appendPrompt(draft.value, text));
     showNotice(translate('fileTextAdded', file.name), 'ok');
@@ -708,7 +815,7 @@ async function takeHeldFile(): Promise<void> {
       | undefined;
     if (!held?.data || !held.name) return;
     const bytes = Uint8Array.from(atob(held.data), (c) => c.charCodeAt(0));
-    await openFiles([new File([bytes], held.name, { type: held.type ?? '' })]);
+    await openFiles([new File([bytes], held.name, { type: held.type ?? '' })], true);
   } catch {
     showNotice(translate('composerNoPage'), 'warn');
   }
@@ -761,7 +868,7 @@ function wire(): void {
   document.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => void setMode(btn.dataset.mode === 'decoy'));
   });
-  protectBtn.addEventListener('click', () => protect(findings));
+  protectBtn.addEventListener('click', () => void protect(findings));
   restoreBtn.addEventListener('click', restoreDraft);
   clearBtn.addEventListener('click', () => {
     dismissed.clear();
@@ -831,6 +938,10 @@ async function boot(): Promise<void> {
   await loadTranslations();
   // Before anything opens: a file held for this Composer needs to know.
   proActive = (await getProView()).active;
+  tries = await getTries();
+  const style = document.createElement('style');
+  style.textContent = TRIES_CSS;
+  document.head.append(style);
   applyStaticTranslations();
   try {
     setAliasMode((await getSettings()).aliasMode ?? false);
@@ -857,11 +968,9 @@ async function boot(): Promise<void> {
   watchPro((view) => {
     if (view.active === proActive) return;
     proActive = view.active;
-    setAliasMode(aliasModeSetting);
-    renderProTags();
-    renderMode();
-    render();
+    applyTries(tries);
   });
+  watchTries(applyTries);
   draft.value = await getComposerDraft();
   renderMode();
   render();

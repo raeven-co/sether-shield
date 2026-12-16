@@ -24,10 +24,13 @@ import {
 import { AliasVault, suggestAliases } from '@raeven-co/sether/browser';
 import { flexPattern, containsReplacement, replaceWholeValue, restoreWithPairs } from './restore-utils.js';
 import { appendPrompt } from './composer-core.js';
-import { existingLabel, labelledItems, planLabels, straddlesAppliedLabel } from './labels.js';
+import { existingLabel, isNumberedLabel, labelledItems, planLabels, straddlesAppliedLabel } from './labels.js';
 import { FileGate, type Hold } from './file-gate.js';
-import { fileKind } from './files/file-kind.js';
 import { getProView, openProPage, watchPro } from './pro-client.js';
+import type { ProFeature } from './pro-shared.js';
+import { claimTry, getTries, watchTries } from './tries-client.js';
+import { tryViewsOf, type TryViews } from './tries.js';
+import { TRIES_CSS, readyWhen, tryTag, useNote, waitCard } from './tries-ui.js';
 import type { InsertResponse } from './types.js';
 import {
   isSiteEnabled,
@@ -40,6 +43,7 @@ import {
   getCustomTerms,
   getSettings,
   setSettings,
+  uiLanguage,
   loadSessionVault,
   saveSessionVault,
   VAULT_KEY,
@@ -109,6 +113,8 @@ const FALLBACK: Record<string, string> = {
   useDecoy: 'Use this decoy',
   moreDecoys: 'More',
   decoysInReply: 'Your decoys appeared in this reply',
+  labelsInReply: 'Your labels appeared in this reply',
+  replacementsInReply: 'Your labels and decoys appeared in this reply',
   copyRealValues: 'Copy reply with real values',
   copiedRealValues: 'Copied with real values',
   copyFailed: 'Copy failed',
@@ -155,24 +161,91 @@ let fileGate: FileGate | null = null;
 let currentMatches: Match[] = [];
 
 /** Replacement strategy: false = mask ("e•••@g•••.com"), true = decoy mode.
- *  The one in effect: decoys need Sether Pro (see setAliasMode). */
+ *  The one in effect: decoys need Pro or a free use (see decoysAvailable). */
 let aliasMode = false;
-/** Decoy mode as chosen in the popup or the panel, kept while Pro is off so
- *  decoys come back with it. */
+/** Decoy mode as chosen in the popup or the panel, kept while no decoy is
+ *  available so decoys come back with Pro or the next free use. */
 let aliasModeSetting = false;
 /** A valid Sether Pro trial or paid pass is in this browser (asked of the
  *  background worker, which checks it; see pro-client.ts). */
 let proActive = false;
+/** Free uses of the Pro features left on this device (see tries.ts). */
+let tries: TryViews = tryViewsOf(undefined);
+/** The chat box whose current prompt already took a free decoy use. One use
+ *  covers one prompt: it ends when that box is sent or cleared. */
+let decoyGrantEl: HTMLElement | null = null;
+/** A decoy use being asked for, so a second click waits on the same answer. */
+let decoyClaim: { el: HTMLElement; pending: Promise<boolean> } | null = null;
+
+/** A free decoy use was taken for the prompt in the box being worked in. */
+function hasDecoyGrant(): boolean {
+  return decoyGrantEl !== null && decoyGrantEl === lastEditor;
+}
+
+function decoysAvailable(): boolean {
+  return proActive || hasDecoyGrant() || tries.decoy.ready;
+}
+
+function syncAliasMode(): void {
+  aliasMode = aliasModeSetting && decoysAvailable();
+}
 
 function setAliasMode(setting: boolean): void {
   aliasModeSetting = setting;
-  aliasMode = setting && proActive;
+  syncAliasMode();
 }
 
-/** A watchlist term's action as it runs now: without Pro a decoy term masks,
- *  so the term still never goes out in clear. */
+/** A watchlist term's action as it runs now: with no decoy available a decoy
+ *  term masks, so the term still never goes out in clear. */
 function actionOf(term: { action?: string }): string | undefined {
-  return term.action === 'decoy' && !proActive ? 'mask' : term.action;
+  return term.action === 'decoy' && !decoysAvailable() ? 'mask' : term.action;
+}
+
+/** Use a Pro feature once: Pro is never counted, Free takes a free use. With
+ *  none left, the card says when the next one is ready (unless `card` is
+ *  false: the file hold says it in the panel). */
+async function claimFeature(feature: ProFeature, onGranted?: () => void, card = true): Promise<boolean> {
+  const res = await claimTry(feature);
+  tries = res.tries;
+  if (res.ok) onGranted?.();
+  syncAliasMode();
+  shieldUI?.redraw();
+  if (!res.ok) {
+    if (card) showWaitCard(feature);
+    return false;
+  }
+  const note = useNote(feature, res, msg);
+  if (note) shieldUI?.toastText(note);
+  return true;
+}
+
+/** Decoys for the prompt in `el`: free under Pro, else one free use for the
+ *  whole prompt, however many values it swaps. */
+function claimDecoy(el: HTMLElement): Promise<boolean> {
+  if (proActive || decoyGrantEl === el) return Promise.resolve(true);
+  // A double click asks twice before the first answer: one use, one answer.
+  if (decoyClaim?.el === el) return decoyClaim.pending;
+  const granted = (): void => {
+    decoyGrantEl = el;
+    lastEditor = el; // the box being protected is the one being worked in
+  };
+  const pending = claimFeature('decoy', granted).finally(() => {
+    if (decoyClaim?.pending === pending) decoyClaim = null;
+  });
+  decoyClaim = { el, pending };
+  return pending;
+}
+
+/** The prompt that took a free decoy was sent or cleared: the next one takes its own. */
+function releaseSentGrant(): void {
+  if (!decoyGrantEl || (decoyGrantEl.isConnected && getText(decoyGrantEl).trim())) return;
+  decoyGrantEl = null;
+  syncAliasMode();
+}
+
+/** The tag beside a decoy control without Pro ("3 free", "⏳ 23h 59m"), or null. */
+function decoyTag(): string | null {
+  return proActive || hasDecoyGrant() ? null : tryTag(tries.decoy, msg, uiLanguage());
 }
 
 /**
@@ -806,7 +879,7 @@ function onInput(): void {
 
   if (autoRedactEnabled && globalEnabled && siteEnabled && Date.now() > ownEditUntil) {
     autoRedactTimeoutId = setTimeout(() => {
-      doScrub();
+      void doScrub();
     }, 1750); // 250ms debounce + 1750ms = 2000ms after last keystroke
   }
 }
@@ -863,7 +936,8 @@ function teardown(): void {
     document.removeEventListener('click', onClickCapture, true);
     fileGate?.detach();
     fileGate = null;
-    for (const type of ['paste', 'drop', 'change'] as const) window.removeEventListener(type, noteUncheckedFiles, true);
+    stopWatchingTries?.();
+    stopWatchingTries = null;
     responseGuardObserver?.disconnect();
     responseGuardObserver = undefined;
 
@@ -880,6 +954,8 @@ function refresh(): void {
       return;
     }
     if (!activated || !shieldUI) return;
+    releaseSentGrant();
+    syncAliasMode(); // the grant belongs to one box: moving to another changes it
     if (!globalEnabled || !siteEnabled) {
       currentMatches = [];
       shieldUI.render(null, []);
@@ -970,6 +1046,7 @@ function onKeydown(e: KeyboardEvent): void {
   } catch {
     /* never block the site's send on our own error */
   }
+  if (!enterHeld) setTimeout(releaseSentGrant, 600);
 }
 
 /** A send/submit button sitting with the composer. Labels are matched loosely
@@ -996,11 +1073,13 @@ function onClickCapture(e: MouseEvent): void {
   const btn = target.closest<HTMLElement>('button, [role="button"]');
   const el = lastEditor;
   if (!btn || !el?.isConnected || !isSendButton(btn, el)) return;
+  let held = false;
   try {
-    holdSend(el, e);
+    held = holdSend(el, e);
   } catch {
     /* never block the site's send on our own error */
   }
+  if (!held) setTimeout(releaseSentGrant, 600);
 }
 
 function updateBadge(count: number): void {
@@ -1010,8 +1089,10 @@ function updateBadge(count: number): void {
   } catch { /* ignore — service worker may be asleep */ }
 }
 
-/** Scrub ALL non-dismissed PII from the active editor at once. */
-function doScrub(): void {
+/** Scrub ALL non-dismissed PII from the active editor at once. Decoys
+ *  without Pro take a free use first; with none left, the same items get
+ *  labels and the countdown says when decoys are back. */
+async function doScrub(): Promise<void> {
   if (autoRedactTimeoutId) {
     clearTimeout(autoRedactTimeoutId);
     autoRedactTimeoutId = undefined;
@@ -1019,9 +1100,14 @@ function doScrub(): void {
   const el = activeEditor();
   if (!el) return;
 
+  const pending = (text: string): Match[] => freshMatches(text).filter((m) => !dismissedKeys.has(matchKey(m)));
+  const before = pending(getText(el));
+  if (before.length === 0) return;
+  // Planned only after the worker answers: a refused use changes every decoy.
+  if (before.some(isDecoyReplacement)) await claimDecoy(el);
+
   const text = getText(el);
-  const matches = freshMatches(text);
-  const activeMatches = matches.filter((m) => !dismissedKeys.has(matchKey(m)));
+  const activeMatches = pending(text);
   if (activeMatches.length === 0) return;
   const planned = planReplacements(activeMatches, text);
 
@@ -1118,7 +1204,8 @@ function editorContaining(node: Node | null): HTMLElement | null {
  * mask, or decoy. Everything goes through the same vault as panel scrubs, so
  * right-click replacements restore exactly like any other.
  */
-function handleContextAction(mode: 'redact' | 'mask' | 'decoy', menuText: string): void {
+async function handleContextAction(asked: 'redact' | 'mask' | 'decoy', menuText: string): Promise<void> {
+  let mode: 'redact' | 'mask' | 'decoy' | 'label' = asked;
   if (!activated || !siteEnabled) {
     showSiteOffNotice(menuText);
     return;
@@ -1127,14 +1214,22 @@ function handleContextAction(mode: 'redact' | 'mask' | 'decoy', menuText: string
     shieldUI?.toastText(msg('pausedMessage'));
     return;
   }
-  if (mode === 'decoy' && !proActive) {
-    showProNotice(msg('proNeedDecoy'));
-    return;
+  if (mode === 'decoy') {
+    // No chat box, no use taken: the paths below say why. No decoy left: a
+    // label goes in instead ("[Name 1]", as the card says), so the value
+    // never stays in clear.
+    const target = activeEditor();
+    if (target && !(await claimDecoy(target))) mode = 'label';
   }
 
   const buildReplacement = (value: string): { replacement: string; type: string } => {
     const type = aliasTypeFor(value);
     if (mode === 'redact') return { replacement: redactPlaceholderFor(value), type };
+    if (mode === 'label') {
+      const box = activeEditor();
+      const label = labelPlan([{ type, value, start: 0, end: value.length }], box ? getText(box) : '').get(value);
+      return { replacement: label ?? redactPlaceholderFor(value), type };
+    }
     if (mode === 'mask') {
       return { replacement: uniqueMask({ type, value, start: 0, end: value.length }, maskValue(value, type)), type };
     }
@@ -1235,25 +1330,88 @@ function showSiteOffNotice(selection: string): void {
   });
 }
 
-/** A Pro feature was asked for without Pro: say so, and offer the trial. */
-function showProNotice(text: string): void {
-  showPageNotice(text, msg('proStartTrial'), () => openProPage('account'));
+/** Place (or re-place) the countdown card so it does not sit on the open panel.
+ *  Clears prior edges first: left/right or top/bottom can fight if the panel
+ *  opens or the window is resized after the card first appeared. */
+function placeWaitCard(pos: HTMLElement): void {
+  pos.style.left = pos.style.right = pos.style.top = pos.style.bottom = '';
+  Object.assign(pos.style, waitCardSpot());
 }
 
-/** "Check images & files" is on but Pro is not: the file goes through
- *  unchecked, so say so (once per page) rather than stay silent. */
-let uncheckedNoted = false;
-function noteUncheckedFiles(e: Event): void {
-  if (uncheckedNoted || proActive || !checkFilesEnabled || !activated || !globalEnabled || !siteEnabled) return;
-  const target = e.target;
-  const list =
-    'clipboardData' in e ? (e as ClipboardEvent).clipboardData?.files
-      : 'dataTransfer' in e ? (e as DragEvent).dataTransfer?.files
-        : target instanceof HTMLInputElement && target.type === 'file' ? target.files
-          : null;
-  if (!list || !Array.from(list).some((f) => fileKind(f) !== null)) return;
-  uncheckedNoted = true;
-  showProNotice(msg('proFilesUnchecked'));
+/** A Pro feature's free use is spent: the countdown card, in the page's
+ *  corner, until dismissed (or 20 s after the pointer last left it). */
+function showWaitCard(feature: ProFeature): void {
+  try {
+    document.getElementById('sether-shield-notice')?.remove();
+    const host = document.createElement('div');
+    host.id = 'sether-shield-notice';
+    const root = host.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = `${TRIES_CSS}
+      .pos { position: fixed; z-index: 2147483647; width: min(340px, calc(100vw - 32px)); }`;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const card = waitCard({
+      feature,
+      view: tries[feature],
+      t: msg,
+      lang: uiLanguage(),
+      brand: true,
+      onTrial: () => {
+        openProPage('account');
+        remove();
+      },
+      onDismiss: () => remove(),
+    });
+    const remove = (): void => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', onMove);
+      card.stop();
+      host.remove();
+    };
+    const pos = document.createElement('div');
+    pos.className = 'pos';
+    placeWaitCard(pos);
+    pos.append(card.el);
+    // Stays while the pointer or keyboard focus is on it (a keyboard user
+    // tabbing to the trial button must not lose the card mid-way).
+    const hold = (): void => clearTimeout(timer);
+    const release = (): void => {
+      clearTimeout(timer);
+      if (!pos.matches(':hover') && !pos.contains(root.activeElement)) timer = setTimeout(remove, 20_000);
+    };
+    const onMove = (): void => {
+      if (pos.isConnected) placeWaitCard(pos);
+    };
+    pos.addEventListener('mouseenter', hold);
+    pos.addEventListener('focusin', hold);
+    pos.addEventListener('mouseleave', release);
+    pos.addEventListener('focusout', () => setTimeout(release, 0));
+    window.addEventListener('resize', onMove);
+    timer = setTimeout(remove, 20_000);
+    root.append(style, pos);
+    (document.body ?? document.documentElement).append(host);
+  } catch { /* a page that refuses foreign nodes: nothing to show */ }
+}
+
+/** Re-place a visible countdown card (panel opened/closed under it). */
+function relocateWaitCard(): void {
+  const pos = document.getElementById('sether-shield-notice')?.shadowRoot?.querySelector<HTMLElement>('.pos');
+  if (pos) placeWaitCard(pos);
+}
+
+/** Where the countdown card goes: the page's bottom corner, unless the open
+ *  panel is there; then beside it if there is room, else above it. */
+function waitCardSpot(): Partial<CSSStyleDeclaration> {
+  const corner = { right: '16px', bottom: '16px' };
+  const r = shieldUI?.openPanelRect();
+  if (!r) return corner;
+  const width = Math.min(340, window.innerWidth - 32);
+  const gap = 12;
+  const bottom = `${Math.max(16, window.innerHeight - r.bottom)}px`;
+  if (r.left - gap - 16 >= width) return { right: `${window.innerWidth - r.left + gap}px`, bottom };
+  if (window.innerWidth - r.right - gap - 16 >= width) return { left: `${r.right + gap}px`, bottom };
+  if (r.top - gap >= 300) return { right: '16px', bottom: `${window.innerHeight - r.top + gap}px` };
+  return { right: '16px', top: '16px' };
 }
 
 /** A short note in the page's corner with one action and Dismiss. Gone after 10 s. */
@@ -1804,6 +1962,8 @@ class ShieldUI {
       this.#replyChoices = [];
       this.#lastRenderedMatches = [];
     }
+    // Panel moved under a spent-feature card: keep the card off it.
+    relocateWaitCard();
   }
 
   #close(): void {
@@ -1812,6 +1972,7 @@ class ShieldUI {
       this.#panel.classList.remove('show');
       this.#replyChoices = [];
       this.#lastRenderedMatches = [];
+      relocateWaitCard();
     }
   }
 
@@ -1908,7 +2069,7 @@ class ShieldUI {
           </div>
           <div class="match-actions">
             <button class="match-accept" data-idx="${idx}" title="${escapeHtml(msg('accept'))}">✓</button>
-            <button class="match-suggest" data-idx="${idx}" title="${escapeHtml(proActive ? msg('pickDecoy') : `${msg('pickDecoy')} (${msg('proBadge')})`)}">🎭</button>
+            <button class="match-suggest" data-idx="${idx}" title="${escapeHtml(decoyTag() === null ? msg('pickDecoy') : `${msg('pickDecoy')} (${decoyTag()})`)}">🎭</button>
             <button class="match-dismiss" data-idx="${idx}" title="${escapeHtml(msg('dismiss'))}">×</button>
           </div>
         </li>
@@ -1921,10 +2082,11 @@ class ShieldUI {
     }
 
     // Mode toggle (mask ↔ decoy) + restore button are always available.
+    const tag = decoyTag();
     const modeHtml = `
       <div class="mode" role="radiogroup" aria-label="Replacement mode">
         <button class="mode-btn${aliasMode ? '' : ' active'}" data-mode="mask">${escapeHtml(msg('maskMode'))}</button>
-        <button class="mode-btn${aliasMode ? ' active' : ''}" data-mode="decoy">🎭 ${escapeHtml(msg('decoyMode'))}${proActive ? '' : ` <span class="pro-tag">${escapeHtml(msg('proBadge'))}</span>`}</button>
+        <button class="mode-btn${aliasMode ? ' active' : ''}" data-mode="decoy">🎭 ${escapeHtml(msg('decoyMode'))}${tag === null ? '' : ` <span class="pro-tag${decoysAvailable() ? '' : ' wait'}">${escapeHtml(tag)}</span>`}</button>
       </div>`;
 
     const nRestorable = restorableCount(this.#activeEl);
@@ -1954,8 +2116,8 @@ class ShieldUI {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const next = btn.getAttribute('data-mode') === 'decoy';
-        if (next && !proActive) {
-          showProNotice(msg('proNeedDecoy'));
+        if (next && !decoysAvailable()) {
+          showWaitCard('decoy');
           return;
         }
         if (next === aliasMode && next === aliasModeSetting) return;
@@ -1981,7 +2143,7 @@ class ShieldUI {
           e.stopPropagation();
           const idx = parseInt(btn.getAttribute('data-idx') || '0', 10);
           const match = activeMatches[idx];
-          if (match) this.#accept(match, planned.get(match) ?? replacementFor(match), isDecoyReplacement(match));
+          if (match) void this.#accept(match, planned.get(match) ?? replacementFor(match), isDecoyReplacement(match));
         });
       });
 
@@ -1991,8 +2153,8 @@ class ShieldUI {
           const idx = parseInt(btn.getAttribute('data-idx') || '0', 10);
           const match = activeMatches[idx];
           if (!match) return;
-          if (!proActive) {
-            showProNotice(msg('proNeedDecoy'));
+          if (!decoysAvailable()) {
+            showWaitCard('decoy');
             return;
           }
           const key = matchKey(match);
@@ -2010,15 +2172,15 @@ class ShieldUI {
           if (!match) return;
           const decoy = suggestionsFor(match)[ci];
           if (!decoy) return;
-          // Chips opened under Pro can outlive it on an open page.
-          if (!proActive) {
-            showProNotice(msg('proNeedDecoy'));
+          // Chips opened with a decoy available can outlive it on an open page.
+          if (!decoysAvailable()) {
+            showWaitCard('decoy');
             return;
           }
           const key = matchKey(match);
           chosenDecoys.set(key, decoy);
           expandedSuggestKey = null;
-          this.#accept(match, decoy, true);
+          void this.#accept(match, decoy, true);
         });
       });
 
@@ -2044,7 +2206,7 @@ class ShieldUI {
     }
 
     const scrubBtn = this.#panel.querySelector<HTMLButtonElement>('.scrub');
-    scrubBtn?.addEventListener('click', () => doScrub());
+    scrubBtn?.addEventListener('click', () => void doScrub());
   }
 
 
@@ -2063,15 +2225,27 @@ class ShieldUI {
   }
 
   #renderFileCard(hold: Hold): void {
+    // Spent-card only when nothing was checked yet. A mid-drop that ran out of
+    // free uses still keeps findings on files already paid for (mixed hold).
+    const anyChecked = hold.files.some((h) => h.status === 'flagged' || h.status === 'clean' || h.status === 'unreadable');
+    if (hold.files.some((h) => h.status === 'unchecked') && !anyChecked) {
+      this.#renderUncheckedCard(hold);
+      return;
+    }
     const checking = hold.files.some((h) => h.status === 'checking');
     const flagged = hold.files.some((h) => h.status === 'flagged');
-    const title = checking ? 'fileCheckTitle' : flagged ? 'fileCheckFoundTitle' : 'fileCheckUnreadableTitle';
+    const unchecked = hold.files.some((h) => h.status === 'unchecked');
+    const title = checking ? 'fileCheckTitle' : flagged ? 'fileCheckFoundTitle' : unchecked ? 'tryFileHeldTitle' : 'fileCheckUnreadableTitle';
+    const intro = checking ? 'fileCheckIntro' : flagged ? 'fileCheckFoundIntro' : unchecked ? 'tryFileHeldIntro' : 'fileCheckUnreadableIntro';
+    const nextAt = tries.files.nextAt;
+    const when = unchecked && nextAt !== null ? ` ${msg('tryNextCheck', readyWhen(nextAt, msg, uiLanguage()))}` : '';
     const rows = hold.files.map((h) => {
       const state =
         h.status === 'checking' ? msg('fileReading', h.file.name)
         : h.status === 'flagged' ? msg('fileCheckFileFound', String(h.findings.length))
         : h.status === 'clean' ? msg('fileCheckFileClean')
         : h.status === 'unreadable' ? msg('fileCheckFileUnreadable')
+        : h.status === 'unchecked' ? msg('tryFileUnchecked')
         : msg('fileCheckFileSkipped');
       const finds = h.findings.slice(0, 6).map((f) => {
         const value = f.value.length > 40 ? `${f.value.slice(0, 39)}…` : f.value;
@@ -2090,11 +2264,12 @@ class ShieldUI {
       ? `<button class="fc-send restore" type="button">${escapeHtml(msg('fileCheckSendNow'))}</button>
          <button class="fc-remove restore" type="button">${escapeHtml(msg('fileCheckRemove'))}</button>`
       : `${flagged ? `<button class="fc-composer scrub" type="button">${escapeHtml(msg('fileCheckOpenComposer'))}</button>` : ''}
-         <button class="fc-send restore" type="button">${escapeHtml(msg('fileCheckSendAnyway'))}</button>
-         <button class="fc-remove restore" type="button">${escapeHtml(msg('fileCheckRemove'))}</button>`;
+         <button class="fc-send restore" type="button">${escapeHtml(msg(unchecked && !flagged ? 'fileCheckSendNow' : 'fileCheckSendAnyway'))}</button>
+         <button class="fc-remove restore" type="button">${escapeHtml(msg('fileCheckRemove'))}</button>
+         ${unchecked ? `<button class="fc-trial restore" type="button">${escapeHtml(`${msg('tryFileTrial')} ↗`)}</button>` : ''}`;
     this.#panel.innerHTML = `
       <div class="hd fc-hd">🛡 ${escapeHtml(msg(title))}</div>
-      <p class="muted">${escapeHtml(msg(checking ? 'fileCheckIntro' : flagged ? 'fileCheckFoundIntro' : 'fileCheckUnreadableIntro'))}</p>
+      <p class="muted">${escapeHtml(msg(intro) + when)}</p>
       <ul class="list">${rows}</ul>
       ${buttons}
       ${getFooter()}`;
@@ -2113,6 +2288,44 @@ class ShieldUI {
         chrome.runtime?.sendMessage({ action: 'cleanInComposer' });
       } catch { /* extension reloaded underneath the page */ }
     });
+    this.#panel.querySelector('.fc-trial')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openProPage('account');
+    });
+  }
+
+  /** Free file checks spent before any file was read: nothing was checked, so
+   *  the user decides. Removing is first; sending means sending unseen. */
+  #renderUncheckedCard(hold: Hold): void {
+    const nextAt = tries.files.nextAt;
+    const when = nextAt === null ? '' : ` ${msg('tryNextCheck', readyWhen(nextAt, msg, uiLanguage()))}`;
+    const rows = hold.files.map((h) => `
+        <li class="match-row">
+          <div class="match-info">
+            <div class="match-meta"><span class="match-dot"></span><span class="match-cat fc-name">${escapeHtml(h.file.name)}</span></div>
+            <div class="fc-state">${escapeHtml(msg(h.status === 'unchecked' ? 'tryFileUnchecked' : 'fileCheckFileSkipped'))}</div>
+          </div>
+        </li>`).join('');
+    this.#panel.innerHTML = `
+      <div class="hd fc-hd">🛡 ${escapeHtml(msg('tryFileHeldTitle'))}</div>
+      <p class="muted">${escapeHtml(msg('tryFileHeldIntro') + when)}</p>
+      <ul class="list">${rows}</ul>
+      <button class="fc-remove scrub" type="button">${escapeHtml(msg('fileCheckRemove'))}</button>
+      <button class="fc-send restore" type="button">${escapeHtml(msg('fileCheckSendNow'))}</button>
+      <button class="fc-trial restore" type="button">${escapeHtml(`${msg('tryFileTrial')} ↗`)}</button>
+      ${getFooter()}`;
+    this.#panel.querySelector('.fc-remove')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileGate?.remove();
+    });
+    this.#panel.querySelector('.fc-send')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileGate?.sendAnyway();
+    });
+    this.#panel.querySelector('.fc-trial')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openProPage('account');
+    });
   }
 
   showResponseGuard(
@@ -2126,15 +2339,20 @@ class ShieldUI {
     let rowsHtml = '';
 
     if (decoys.length > 0) {
-      rowsHtml += `<p class="rg-label rg-decoy">🎭 ${escapeHtml(msg('decoysInReply'))} (${decoys.length}):</p>`;
+      // Numbered labels are the default replacement: call them labels, not decoys.
+      const labelCount = decoys.filter((d) => isNumberedLabel(d.alias)).length;
+      const allLabels = labelCount === decoys.length;
+      const heading = allLabels ? 'labelsInReply' : labelCount > 0 ? 'replacementsInReply' : 'decoysInReply';
+      rowsHtml += `<p class="rg-label rg-decoy">${allLabels ? '🏷' : '🎭'} ${escapeHtml(msg(heading))} (${decoys.length}):</p>`;
       decoys.forEach((d, idx) => {
         const maskedOriginal = maskValue(d.original, 'DEFAULT');
+        const isLabel = isNumberedLabel(d.alias);
         rowsHtml += `
           <li class="match-row">
             <div class="match-info">
               <div class="match-meta">
-                <span class="match-dot decoy-dot"></span>
-                <span class="match-cat">${escapeHtml(msg('decoyMode'))}</span>
+                <span class="match-dot${isLabel ? '' : ' decoy-dot'}"></span>
+                <span class="match-cat">${escapeHtml(msg(isLabel ? 'fileActionLabel' : 'decoyMode'))}</span>
               </div>
               <div class="match-preview">
                 <span class="match-masked">${escapeHtml(d.alias)}</span>
@@ -2288,12 +2506,20 @@ class ShieldUI {
     });
   }
 
-  #accept(m: Match, replacement: string, decoy: boolean): void {
-    if (!this.#activeEl) return;
+  /** Swap one match. A decoy without Pro takes the prompt's free use first;
+   *  refused, nothing changes and the row shows its label instead. */
+  async #accept(m: Match, replacement: string, decoy: boolean): Promise<void> {
+    const el = this.#activeEl;
+    if (!el) return;
+    if (decoy && !(await claimDecoy(el))) {
+      // No decoy left: the label the row now shows goes in, never nothing.
+      replacement = planReplacements([m], getText(el)).get(m) ?? replacementFor(m);
+      decoy = isDecoyReplacement(m);
+    }
 
-    if (replaceMatchInElement(this.#activeEl, m, replacement)) {
+    if (replaceMatchInElement(el, m, replacement)) {
       recordReplacement(m.value, replacement, m.type, decoy);
-      sweepRemaining(this.#activeEl);
+      sweepRemaining(el);
       addRedactionRecord({
         pageUrl: location.origin,
         category: labelFor(m.type),
@@ -2309,6 +2535,19 @@ class ShieldUI {
   #dismiss(m: Match): void {
     addDismissedKey(matchKey(m));
     refresh();
+  }
+
+  /** Where the open panel is on screen, or null when it is closed. */
+  openPanelRect(): DOMRect | null {
+    return this.#open ? this.#panel.getBoundingClientRect() : null;
+  }
+
+  /** Draw the open panel again after what a replacement would be changed
+   *  (Pro, a free use, the mode). Leaves a reply check or file hold alone. */
+  redraw(): void {
+    if (!this.#open || this.#fileHold || this.#panel.querySelector('.rg-hd')) return;
+    this.#renderPanel(currentMatches);
+    this.#lastRenderedMatches = currentMatches.filter((m) => !dismissedKeys.has(matchKey(m)));
   }
 
   /** Show an arbitrary short text toast (context-menu feedback etc.). */
@@ -2378,18 +2617,30 @@ function injectGlobalStyles(): void {
  *  non-allowlisted origin gets zero listeners, zero timers, and zero injected
  *  DOM. That keeps #sether-shield-host off pages the user never opted into, so
  *  a page cannot fingerprint the extension by looking for it. */
+/** Stops watching the free tries. Watched only while the page is protected:
+ *  off-allowlist pages get no timers (see activate and teardown). */
+let stopWatchingTries: (() => void) | null = null;
+
 function activate(): void {
   if (activated) return;
   activated = true;
 
   injectGlobalStyles();
+  stopWatchingTries ??= watchTries((views) => {
+    tries = views;
+    syncAliasMode();
+    shieldUI?.redraw();
+  });
 
   shieldUI = new ShieldUI();
   shieldUI.setEnabled(globalEnabled);
 
   // Images and documents on their way into the chat (beta, see file-gate.ts).
   fileGate = new FileGate({
-    enabled: () => activated && globalEnabled && siteEnabled && checkFilesEnabled && proActive,
+    enabled: () => activated && globalEnabled && siteEnabled && checkFilesEnabled,
+    // One free check per successfully read file. None left: later files in
+    // the same drop wait unchecked, and the panel asks (see #renderFileCard).
+    claim: () => (proActive ? Promise.resolve(true) : claimFeature('files', undefined, false)),
     detect: (text) => freshMatches(text).filter((m) => !dismissedKeys.has(matchKey(m))),
     render: (hold) => shieldUI?.showFileCheck(hold),
     toast: (text) => shieldUI?.toastText(text),
@@ -2397,7 +2648,6 @@ function activate(): void {
     editor: () => activeEditor(),
   });
   fileGate.attach();
-  for (const type of ['paste', 'drop', 'change'] as const) window.addEventListener(type, noteUncheckedFiles, true);
 
   // F1: Paste tracking (capture-phase, fires before input event)
   onPasteHandler = (e: ClipboardEvent) => onPaste(e);
@@ -2523,7 +2773,7 @@ function registerRuntimeListeners(): void {
       } else if (message.action === 'contextAction') {
         const mode = message.mode as 'redact' | 'mask' | 'decoy';
         const acted = activated && siteEnabled && globalEnabled;
-        handleContextAction(mode, String(message.selectionText ?? ''));
+        void handleContextAction(mode, String(message.selectionText ?? ''));
         sendResponse(acted ? { ok: true } : { ok: false, reason: activated ? 'paused' : 'site-not-enabled' });
       } else if (message.action === 'takeHeldFile') {
         // The Composer asks for the file the user chose to clean there.
@@ -2576,6 +2826,7 @@ async function boot(): Promise<void> {
     // can still be restored.
     await hydrateVault();
     proActive = (await getProView()).active;
+    tries = await getTries();
 
     try {
       const v = await new Promise<Record<string, unknown>>((resolve) => {
@@ -2600,8 +2851,11 @@ async function boot(): Promise<void> {
     watchPro((view) => {
       if (view.active === proActive) return;
       proActive = view.active;
-      setAliasMode(aliasModeSetting);
-      if (activated) refresh();
+      syncAliasMode();
+      if (activated) {
+        refresh();
+        shieldUI?.redraw();
+      }
     });
 
     if (siteEnabled) activate();
@@ -2687,6 +2941,7 @@ const SHIELD_CSS = `
   .mode-btn.active { background: #ffffff; color: #ea580c; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
   .mode-btn:hover:not(.active) { color: #374151; }
   .pro-tag { display: inline-block; margin-inline-start: 4px; padding: 0 5px; border-radius: 4px; background: #fff7ed; color: #c2410c; font-size: 9px; font-weight: 700; line-height: 14px; vertical-align: 1px; }
+  .pro-tag.wait { background: #eef2ff; color: #4338ca; font-variant-numeric: tabular-nums; }
 
   /* Decoy suggestion chips */
   .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; align-items: center; }

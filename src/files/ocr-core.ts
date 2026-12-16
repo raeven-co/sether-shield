@@ -8,7 +8,9 @@
 //  2. Table cells come out joined by one space, so a phone ran on into a
 //     card number: a wide gap between words becomes a tab.
 //  3. A value wrapped onto the next line: detect on the text with lines kept
-//     AND with lines joined, and cover both.
+//     AND with lines joined, and cover both. Never join into a line that has
+//     its own columns: that is the next table row, not a wrapped value (a name
+//     ran on into the next row's "Email" label).
 //  4. One solid box per line per finding, padded. Never a blur: blurred text
 //     can be read back.
 
@@ -65,10 +67,27 @@ function lineHeights(words: readonly PageWord[]): Map<number, number> {
   return heights;
 }
 
+/** A gap between two words of one line wide enough to be a column break. */
+function isCellGap(w: PageWord, next: PageWord, heights: Map<number, number>): boolean {
+  return next.x0 - w.x1 > (heights.get(w.line) ?? 0) * 1.2;
+}
+
+/** Lines with a column break of their own: table rows such as "Email | x@y.z". */
+function linesWithCells(words: readonly PageWord[], heights: Map<number, number>): Set<number> {
+  const lines = new Set<number>();
+  words.forEach((w, i) => {
+    const next = words[i + 1];
+    if (next && next.line === w.line && isCellGap(w, next, heights)) lines.add(w.line);
+  });
+  return lines;
+}
+
 /** The text the detector reads, with each word's offsets. `joinLines` puts a
- *  space between lines (a value wrapped onto the next one), else a newline. */
+ *  space between lines (a value wrapped onto the next one), else a newline.
+ *  A line with columns of its own starts a new row, so it is never joined. */
 export function pageText(words: readonly PageWord[], joinLines: boolean): PageText {
   const heights = lineHeights(words);
+  const rows = joinLines ? linesWithCells(words, heights) : new Set<number>();
   let text = '';
   const spans: WordSpan[] = [];
   words.forEach((w, i) => {
@@ -77,9 +96,9 @@ export function pageText(words: readonly PageWord[], joinLines: boolean): PageTe
     spans.push({ start, end: text.length, word: i });
     const next = words[i + 1];
     if (!next) return;
-    if (next.line !== w.line) text += joinLines ? ' ' : '\n';
+    if (next.line !== w.line) text += joinLines && !rows.has(next.line) ? ' ' : '\n';
     else if (w.text.endsWith('@') || next.text.startsWith('@')) text += '';
-    else text += next.x0 - w.x1 > (heights.get(w.line) ?? 0) * 1.2 ? '\t' : ' ';
+    else text += isCellGap(w, next, heights) ? '\t' : ' ';
   });
   return { text, spans };
 }

@@ -538,6 +538,11 @@ export async function putComposerInbox(text: string, windowId?: number): Promise
 let cachedMessages: Record<string, string> = {};
 let loadedLocale = 'en';
 
+/** The loaded language as a BCP 47 tag ("zh-CN"), for Intl dates and numbers. */
+export function uiLanguage(): string {
+  return loadedLocale.replace('_', '-');
+}
+
 /** Resolve a BCP-47-ish tag ("fr", "zh-CN", "pt_BR") to a locale we ship, else "en". */
 function resolveLocale(lang: string): string {
   const tag = lang.replace('-', '_');

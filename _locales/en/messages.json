@@ -115,6 +115,12 @@
   "decoysInReply": {
     "message": "Your decoys appeared in this reply"
   },
+  "labelsInReply": {
+    "message": "Your labels appeared in this reply"
+  },
+  "replacementsInReply": {
+    "message": "Your labels and decoys appeared in this reply"
+  },
   "copyRealValues": {
     "message": "Copy reply with real values"
   },
@@ -946,9 +952,6 @@
   "proTitle": {
     "message": "Sether Pro"
   },
-  "proBadge": {
-    "message": "Pro"
-  },
   "proStateFree": {
     "message": "Free"
   },
@@ -972,7 +975,7 @@
     "message": "Paused"
   },
   "proHintFree": {
-    "message": "Free needs no account and never contacts Sether. Pro adds decoys, your own watchlist and rules, and images and documents."
+    "message": "Free needs no account and never contacts Sether. Pro removes the limits on decoys, your watchlist, your own rules and file checks."
   },
   "proCodePlaceholder": {
     "message": "Paste your activation code"
@@ -1013,22 +1016,199 @@
   "proPausedNote": {
     "message": "Pro is paused because Sether couldn't renew it. Free keeps working."
   },
-  "proNeedDecoy": {
-    "message": "Decoys are part of Sether Pro."
-  },
-  "proNeedWatchlist": {
-    "message": "Importing a watchlist is part of Sether Pro. Terms you already have keep protecting you."
-  },
-  "proNeedRules": {
-    "message": "Adding or editing rules is part of Sether Pro. Rules you already have keep working."
-  },
-  "proNeedFiles": {
-    "message": "Images and documents are part of Sether Pro."
-  },
   "proStartTrial": {
     "message": "Start the free 7-day trial"
   },
-  "proFilesUnchecked": {
-    "message": "Sether didn't check this file: images and documents need Sether Pro."
+  "tryTitle": {
+    "message": "Try Pro free"
+  },
+  "tryIntro": {
+    "message": "Each Pro feature works 5 times free, then once every 24 hours. One use covers a whole prompt, one file, one new rule or one import. Counted on this device only."
+  },
+  "tryFeatureDecoy": {
+    "message": "Decoys"
+  },
+  "tryFeatureWatchlist": {
+    "message": "Watchlist import"
+  },
+  "tryFeatureRules": {
+    "message": "Your own rules"
+  },
+  "tryFeatureFiles": {
+    "message": "Images & documents"
+  },
+  "tryDescDecoy": {
+    "message": "The AI sees a believable stand-in instead of the real value, so its answer still reads right. Sether swaps it back in the reply."
+  },
+  "tryDescWatchlist": {
+    "message": "A watchlist protects the names and numbers only you know: clients, projects, account numbers. Import it once from a simple file."
+  },
+  "tryDescRules": {
+    "message": "Your own rules catch what Sether can't know about, like your company's ticket or contract numbers."
+  },
+  "tryDescFiles": {
+    "message": "Sether reads screenshots, PDFs and Office files on this device and covers what it finds before the chat gets them."
+  },
+  "tryWaitDecoy": {
+    "message": "Free decoy used for now"
+  },
+  "tryWaitWatchlist": {
+    "message": "Free watchlist import used for now"
+  },
+  "tryWaitRules": {
+    "message": "Free new rule used for now"
+  },
+  "tryWaitFiles": {
+    "message": "Free file check used for now"
+  },
+  "tryReadyNow": {
+    "message": "$FEATURE$: your free use is back.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryKeepDecoy": {
+    "message": "Until then, labels like [Name 1] keep your prompt safe."
+  },
+  "tryKeepWatchlist": {
+    "message": "Terms you already imported keep protecting you."
+  },
+  "tryKeepRules": {
+    "message": "Rules you already have keep working."
+  },
+  "tryKeepFiles": {
+    "message": "Text you type or paste is still checked as usual."
+  },
+  "tryTagLeft": {
+    "message": "$COUNT$ free",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTagToday": {
+    "message": "free today"
+  },
+  "tryStatusLeft": {
+    "message": "$COUNT$ of $TOTAL$ left",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryStatusReady": {
+    "message": "1 free use ready"
+  },
+  "tryUsedWelcome": {
+    "message": "$FEATURE$: $USED$ of $TOTAL$ free uses taken.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      },
+      "USED": {
+        "content": "$2"
+      },
+      "TOTAL": {
+        "content": "$3"
+      }
+    }
+  },
+  "tryUsedLast": {
+    "message": "$FEATURE$: that was the last of your $TOTAL$ free uses. From now on, one a day, or unlimited with Pro.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryUsedDaily": {
+    "message": "$FEATURE$: your free use for now. The next one is ready in 24 hours.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTagLeftOne": {
+    "message": "1 free"
+  },
+  "tryUsedDecoy": {
+    "message": "Decoys on for this whole prompt: free use $USED$ of $TOTAL$.",
+    "placeholders": {
+      "USED": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryWhen": {
+    "message": "$DAY$ at $TIME$",
+    "placeholders": {
+      "DAY": {
+        "content": "$1"
+      },
+      "TIME": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryBackAt": {
+    "message": "Back $WHEN$",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryIn": {
+    "message": "in $TIME$",
+    "placeholders": {
+      "TIME": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTrialNote": {
+    "message": "Needs a free sether.ai account. No card, no automatic charge."
+  },
+  "tryFileHeldTitle": {
+    "message": "Sether can't check this file right now"
+  },
+  "tryFileHeldIntro": {
+    "message": "Your free file check is used, so the chat has not received this file. Remove it, or send it without a check — personal details in it may reach the AI."
+  },
+  "tryNextCheck": {
+    "message": "Next free check $WHEN$.",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryFileUnchecked": {
+    "message": "Not checked"
+  },
+  "tryFileTrial": {
+    "message": "Check every file: free 7-day trial"
+  },
+  "tryFilesHeldState": {
+    "message": "On. Holds files until $WHEN$",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
   }
 }

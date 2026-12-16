@@ -131,8 +131,9 @@ export class FileView {
     return !this.#root.hidden;
   }
 
-  /** Show `file` (an image or a PDF) with its covers. */
-  async open(file: File, kind: 'image' | 'pdf'): Promise<void> {
+  /** Show `file` (an image or a PDF) with its covers. True when pages loaded;
+   *  false on password/failure (or if a newer open replaced this one). */
+  async open(file: File, kind: 'image' | 'pdf'): Promise<boolean> {
     const session = ++this.#session;
     this.#file = file;
     this.#kind = kind;
@@ -150,7 +151,7 @@ export class FileView {
     try {
       if (kind === 'image') {
         const page = await imagePage(file);
-        if (session !== this.#session) return;
+        if (session !== this.#session) return false;
         this.#addPage(page);
       } else {
         const { read, total } = await pdfPages(file, (page, index, count) => {
@@ -158,14 +159,16 @@ export class FileView {
           this.#addPage(page);
           if (index + 1 < Math.min(count, 999)) this.#status(this.#deps.t('fileReadingPage', String(index + 2), String(count)));
         });
-        if (session !== this.#session) return;
+        if (session !== this.#session) return false;
         if (total > read) this.#deps.notice(this.#deps.t('filePagesCapped', String(read), String(total)), 'info');
       }
       this.#summary();
+      return true;
     } catch (e) {
-      if (session !== this.#session) return;
+      if (session !== this.#session) return false;
       const message = e instanceof Error && e.message === 'password' ? 'filePassword' : 'fileFailed';
       this.#status(this.#deps.t(message), 'warn');
+      return false;
     } finally {
       if (session === this.#session) this.#setBusy(false);
     }

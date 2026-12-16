@@ -115,6 +115,12 @@
   "decoysInReply": {
     "message": "ظهرت بياناتك التمويهية في هذا الرد"
   },
+  "labelsInReply": {
+    "message": "ظهرت تسمياتك في هذا الرد"
+  },
+  "replacementsInReply": {
+    "message": "ظهرت تسمياتك وبياناتك التمويهية في هذا الرد"
+  },
   "copyRealValues": {
     "message": "نسخ الرد بالقيم الحقيقية"
   },
@@ -943,9 +949,6 @@
   "proTitle": {
     "message": "Sether Pro"
   },
-  "proBadge": {
-    "message": "Pro"
-  },
   "proStateFree": {
     "message": "مجاني"
   },
@@ -969,7 +972,7 @@
     "message": "متوقف مؤقتًا"
   },
   "proHintFree": {
-    "message": "النسخة المجانية لا تحتاج إلى حساب ولا تتصل بـ Sether أبدًا. يضيف Pro التمويه وقائمة المراقبة والقواعد الخاصة بك والصور والمستندات."
+    "message": "النسخة المجانية لا تحتاج إلى حساب ولا تتصل بـ Sether أبدًا. يرفع Pro الحدود عن التمويه وقائمة المراقبة وقواعدك وفحص الملفات."
   },
   "proCodePlaceholder": {
     "message": "الصق رمز التفعيل"
@@ -1010,22 +1013,199 @@
   "proPausedNote": {
     "message": "تم إيقاف Pro مؤقتًا لأن Sether لم يتمكن من تجديده. تستمر النسخة المجانية في العمل."
   },
-  "proNeedDecoy": {
-    "message": "التمويه جزء من Sether Pro."
-  },
-  "proNeedWatchlist": {
-    "message": "استيراد قائمة مراقبة جزء من Sether Pro. تستمر العناصر الموجودة لديك في حمايتك."
-  },
-  "proNeedRules": {
-    "message": "إضافة القواعد أو تعديلها جزء من Sether Pro. تستمر القواعد الموجودة لديك في العمل."
-  },
-  "proNeedFiles": {
-    "message": "الصور والمستندات جزء من Sether Pro."
-  },
   "proStartTrial": {
     "message": "ابدأ التجربة المجانية لمدة 7 أيام"
   },
-  "proFilesUnchecked": {
-    "message": "لم يفحص Sether هذا الملف: الصور والمستندات تتطلب Sether Pro."
+  "tryTitle": {
+    "message": "جرّب Pro مجانًا"
+  },
+  "tryIntro": {
+    "message": "كل ميزة من ميزات Pro تعمل 5 مرات مجانًا، ثم مرة كل 24 ساعة. الاستخدام الواحد يغطي رسالة كاملة أو ملفًا واحدًا أو قاعدة جديدة أو استيرادًا واحدًا. يُحسب العدد على هذا الجهاز فقط."
+  },
+  "tryFeatureDecoy": {
+    "message": "التمويه"
+  },
+  "tryFeatureWatchlist": {
+    "message": "استيراد قائمة المراقبة"
+  },
+  "tryFeatureRules": {
+    "message": "قواعدك الخاصة"
+  },
+  "tryFeatureFiles": {
+    "message": "الصور والمستندات"
+  },
+  "tryDescDecoy": {
+    "message": "يرى الذكاء الاصطناعي بديلًا مقنعًا بدل القيمة الحقيقية، فيبقى رده منطقيًا. ويعيد Sether القيمة الحقيقية في الرد."
+  },
+  "tryDescWatchlist": {
+    "message": "قائمة المراقبة تحمي الأسماء والأرقام التي تعرفها أنت فقط: العملاء والمشاريع وأرقام الحسابات. استوردها مرة واحدة من ملف بسيط."
+  },
+  "tryDescRules": {
+    "message": "قواعدك الخاصة تلتقط ما لا يمكن لـ Sether معرفته، مثل أرقام التذاكر أو العقود في شركتك."
+  },
+  "tryDescFiles": {
+    "message": "يقرأ Sether لقطات الشاشة وملفات PDF وOffice على هذا الجهاز ويغطي ما يجده قبل أن تصل إلى المحادثة."
+  },
+  "tryWaitDecoy": {
+    "message": "استُخدم التمويه المجاني حاليًا"
+  },
+  "tryWaitWatchlist": {
+    "message": "استُخدم الاستيراد المجاني حاليًا"
+  },
+  "tryWaitRules": {
+    "message": "استُخدمت القاعدة الجديدة المجانية حاليًا"
+  },
+  "tryWaitFiles": {
+    "message": "استُخدم فحص الملفات المجاني حاليًا"
+  },
+  "tryReadyNow": {
+    "message": "$FEATURE$: عاد استخدامك المجاني.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryKeepDecoy": {
+    "message": "حتى ذلك الحين، تحمي تسميات مثل [Name 1] رسالتك."
+  },
+  "tryKeepWatchlist": {
+    "message": "تستمر العناصر التي استوردتها في حمايتك."
+  },
+  "tryKeepRules": {
+    "message": "تستمر القواعد الموجودة لديك في العمل."
+  },
+  "tryKeepFiles": {
+    "message": "النص الذي تكتبه أو تلصقه ما زال يُفحص كالمعتاد."
+  },
+  "tryTagLeft": {
+    "message": "$COUNT$ مجانًا",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTagToday": {
+    "message": "مجانًا اليوم"
+  },
+  "tryStatusLeft": {
+    "message": "تبقّى $COUNT$ من $TOTAL$",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryStatusReady": {
+    "message": "استخدام مجاني واحد جاهز"
+  },
+  "tryUsedWelcome": {
+    "message": "$FEATURE$: استُخدم $USED$ من $TOTAL$ استخدامات مجانية.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      },
+      "USED": {
+        "content": "$2"
+      },
+      "TOTAL": {
+        "content": "$3"
+      }
+    }
+  },
+  "tryUsedLast": {
+    "message": "$FEATURE$: كان هذا آخر استخداماتك المجانية الـ $TOTAL$. من الآن، مرة واحدة يوميًا، أو بلا حدود مع Pro.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryUsedDaily": {
+    "message": "$FEATURE$: استخدامك المجاني حاليًا. سيكون التالي جاهزًا بعد 24 ساعة.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTagLeftOne": {
+    "message": "1 مجانًا"
+  },
+  "tryUsedDecoy": {
+    "message": "التمويه مفعّل لهذه الرسالة كلها: الاستخدام المجاني $USED$ من $TOTAL$.",
+    "placeholders": {
+      "USED": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryWhen": {
+    "message": "$DAY$ الساعة $TIME$",
+    "placeholders": {
+      "DAY": {
+        "content": "$1"
+      },
+      "TIME": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryBackAt": {
+    "message": "يعود $WHEN$",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryIn": {
+    "message": "خلال $TIME$",
+    "placeholders": {
+      "TIME": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTrialNote": {
+    "message": "يحتاج إلى حساب مجاني على sether.ai. بلا بطاقة ولا خصم تلقائي."
+  },
+  "tryFileHeldTitle": {
+    "message": "لا يستطيع Sether فحص هذا الملف الآن"
+  },
+  "tryFileHeldIntro": {
+    "message": "استُخدم فحصك المجاني، لذلك لم تستلم المحادثة هذا الملف. أزِله، أو أرسله دون فحص — قد تصل التفاصيل الشخصية فيه إلى الذكاء الاصطناعي."
+  },
+  "tryNextCheck": {
+    "message": "الفحص المجاني التالي $WHEN$.",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryFileUnchecked": {
+    "message": "لم يُفحص"
+  },
+  "tryFileTrial": {
+    "message": "افحص كل ملف: تجربة مجانية لمدة 7 أيام"
+  },
+  "tryFilesHeldState": {
+    "message": "مفعّل. يحتجز الملفات حتى $WHEN$",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
   }
 }

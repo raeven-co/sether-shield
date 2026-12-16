@@ -44,11 +44,13 @@ const check = (name, cond) => {
   check('sample: yields 5 example terms', terms.length === 5);
   const byTerm = Object.fromEntries(terms.map((t) => [t.term, t]));
   check('sample: name row is a decoy with fixed replacement',
-    byTerm['Godfrey Lebo']?.action === 'decoy' && byTerm['Godfrey Lebo']?.replacement === 'John Doe');
+    byTerm['Maya Chen']?.action === 'decoy' && byTerm['Maya Chen']?.replacement === 'Lena Fischer');
   check('sample: company row is redact with custom placeholder',
-    byTerm['Raeven Company']?.action === 'redact' && byTerm['Raeven Company']?.replacement === '[my-company]');
+    byTerm['Acme Logistics']?.action === 'redact' && byTerm['Acme Logistics']?.replacement === '[my-company]');
   check('sample: phone row auto-generates (empty replacement)',
-    byTerm['+2348031234567']?.action === 'decoy' && byTerm['+2348031234567']?.replacement === undefined);
+    byTerm['+15555550123']?.action === 'decoy' && byTerm['+15555550123']?.replacement === undefined);
+  check('sample: only made-up people and reserved domains',
+    !/Lebo|gmail|Raeven|\+234/i.test(sampleTermsFile()));
 }
 
 // ── 2. CSV edge cases ─────────────────────────────────────────────────────────

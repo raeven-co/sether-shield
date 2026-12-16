@@ -88,16 +88,21 @@ Limits: OCR reads printed text in English and other Latin-script languages
 best; handwriting, very small or low-contrast text and photos at an angle can
 be missed, which is why the preview and the click-to-cover exist.
 
-### Sether Pro (0.7.0)
+### Sether Pro (0.7.0) and free uses (0.7.1)
 
 Free needs no account and makes no network calls: detection, numbered labels,
 masks, redaction, the Composer for text, and restoring every label, mask and
 decoy in replies. Watchlist terms and rules you already have keep working.
 
-Pro, fixed for this release: realistic decoys (page, right-click, Composer,
-decoy covers on files), adding/importing/editing watchlist terms,
-adding/editing custom rules, and images and documents. Each Pro feature says
-so where it is, with a link to the free 7-day trial.
+Pro makes these unlimited: realistic decoys (page, right-click, Composer,
+decoy covers on files), importing a watchlist, adding/editing custom rules,
+and images and documents. Without Pro, each of the four works 5 times free,
+then once every 24 hours, counted from the last free use (`src/tries.ts`).
+One decoy use covers a whole prompt; one file use covers one file. The counts
+live in `chrome.storage.local` (`proTries`) and are never sent anywhere; only
+the background worker takes a use, so two tabs can't spend the same one. When
+a feature's free use is spent, a countdown card says when it is back, what
+keeps working meanwhile, and links to the free 7-day trial.
 
 Activation is the popup's *Sether Pro* card: paste the code from
 sether.ai/account. The background worker (`src/background.ts`, the only
@@ -150,6 +155,7 @@ email — the shield turns orange.
 | `src/content.ts` | Watches the input, shadow-DOM shield UI, scrub + undo + warn |
 | `src/popup.{html,ts}` | On/off toggle, session stats, rules, watchlist, the Sether Pro card |
 | `src/pro.ts`, `src/pro-shared.ts`, `src/pro-client.ts` | Sether Pro: pass verification and renewal (background only), shared types, page-side status |
+| `src/tries.ts`, `src/tries-client.ts`, `src/tries-ui.ts` | Free uses of the Pro features: the rules (pure), reading and taking a use, the countdown card and tags |
 | `composer.html`, `src/composer.ts` | The Sether Composer (side panel page) |
 | `src/composer-core.ts` | Pure composer helpers: highlight segments, swaps, append |
 | `src/open-composer.ts` | Opens the composer: side panel, else a tab |

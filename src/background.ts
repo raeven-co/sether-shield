@@ -15,6 +15,8 @@
 //
 // 8. Sether Pro: check the stored pass, renew it, activate a code from the popup
 //
+// 9. Free tries of the Pro features: the one place a use is taken (tries.ts)
+//
 // All detection runs in the content script; the service worker is a thin relay.
 // Its one network call is Sether Pro's activation and renewal (requestPass),
 // made only once someone pastes an activation code. Free never calls out, and
@@ -24,6 +26,7 @@ import { putComposerInbox, loadTranslations, translate, FILE_PENDING_KEY } from 
 import { openComposer } from './open-composer.js';
 import { isActivationCode, requestPass, shouldRenew, verifyPass, viewOf, type PassClaims, type StoredPro } from './pro.js';
 import { FREE_VIEW, PRO_ACCOUNT_URL, PRO_PRICING_URL, PRO_STORAGE_KEY, type ProError, type ProView } from './pro-shared.js';
+import { TRIES_STORAGE_KEY, isProFeature, takeTry, tryViewsOf, type TryResult } from './tries.js';
 
 // chrome.storage.session is invisible to content scripts until the trusted
 // context (this worker) raises its access level. Runs at top level so it
@@ -59,12 +62,11 @@ function buildMenus(): Promise<void> {
   menus = menus.then(async () => {
     await loadTranslations();
     await new Promise<void>((resolve) => chrome.contextMenus.removeAll(() => resolve()));
-    const pro = (await currentProView()).active;
     chrome.contextMenus.create({ id: MENU_PARENT, title: 'Sether Shield', contexts: ['selection'] });
+    // Decoys work on Free too (free uses, see tries.ts): the page says when
+    // the next one is ready, so the menu needs no Pro mark.
     for (const [id, key] of MENU_TITLES) {
-      // Free keeps the decoy item, marked, so it explains itself when used.
-      const title = id === 'sether-decoy' && !pro ? `${translate(key)} (${translate('proBadge')})` : translate(key);
-      chrome.contextMenus.create({ id, parentId: MENU_PARENT, title, contexts: ['selection'] });
+      chrome.contextMenus.create({ id, parentId: MENU_PARENT, title: translate(key), contexts: ['selection'] });
     }
   }).catch(() => {});
   return menus;
@@ -73,9 +75,7 @@ function buildMenus(): Promise<void> {
 chrome.runtime.onInstalled.addListener(() => void buildMenus());
 chrome.runtime.onStartup.addListener(() => void buildMenus());
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local') return;
-  if (changes[PRO_STORAGE_KEY]) void buildMenus();
-  if (!changes.settings) return;
+  if (area !== 'local' || !changes.settings) return;
   if (changes.settings.oldValue?.language !== changes.settings.newValue?.language) void buildMenus();
 });
 
@@ -265,6 +265,29 @@ function handleProMessage(
 // A worker start is also when a pass close to its end gets renewed.
 void currentProView();
 
+// ── Free tries of the Pro features ────────────────────────────────────────────
+// Pages, the popup and the Composer read the counts themselves but take a use
+// only through here, one at a time, so two tabs can't spend the same one.
+// Local only: Free still never contacts Sether.
+
+let triesQueue: Promise<unknown> = Promise.resolve();
+
+function useTry(feature: unknown): Promise<TryResult> {
+  const job = async (): Promise<TryResult> => {
+    const now = Date.now();
+    const state: unknown = (await chrome.storage.local.get(TRIES_STORAGE_KEY))[TRIES_STORAGE_KEY];
+    if (!isProFeature(feature)) return { ok: false, tries: tryViewsOf(state, now) };
+    if ((await currentProView()).active) return { ok: true, kind: 'pro', tries: tryViewsOf(state, now) };
+    const taken = takeTry(state, feature, now);
+    if (!taken) return { ok: false, tries: tryViewsOf(state, now) };
+    await chrome.storage.local.set({ [TRIES_STORAGE_KEY]: taken.state });
+    return { ok: true, kind: taken.kind, tries: tryViewsOf(taken.state, now) };
+  };
+  const run = triesQueue.then(job, job);
+  triesQueue = run.catch(() => {});
+  return run;
+}
+
 // ── Keyboard shortcut ─────────────────────────────────────────────────────────
 
 chrome.commands.onCommand.addListener(async (command: string, tab?: chrome.tabs.Tab) => {
@@ -291,6 +314,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (sender.id !== chrome.runtime.id) return;
   if (message.target === 'offscreen') return; // for the offscreen page, not us
   if (PRO_ACTIONS.has(message.action)) return handleProMessage(message, sender, sendResponse);
+  if (message.action === 'tryUse') {
+    // A storage failure answers "nothing taken": the page reads that as a refusal.
+    useTry(message.feature).then(sendResponse, () => sendResponse(undefined));
+    return true;
+  }
   if (message.action === 'checkFile' && sender.tab?.id !== undefined) {
     void readForPage(message).then(sendResponse);
     return true;

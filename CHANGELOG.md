@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.7.1 - 2026-12-15
+
+Free users can try every Pro feature before paying: five free uses each, then
+one every 24 hours, counted on this device only. Labels, masks and restore stay
+unlimited. Also fixes OCR joining a table's next row into a wrapped value, softens
+the labels-guard wording, and replaces personal data in the sample watchlist.
+
+### Free uses of Pro features
+
+- Each of decoys, watchlist import, custom rules, and images & documents works
+  **5 times free**, then **once every 24 hours** from the last free use
+  (`src/tries.ts`). Pro and the trial stay unlimited.
+- **One use covers a whole prompt** for decoys (every value in that box), **one
+  file** per successfully opened check (a password or failed read costs
+  nothing; a multi-file drop costs one use per readable file), **one new
+  rule** on Save, and **one watchlist import**. Switching Decoy mode or Check
+  images & files on costs nothing; editing an existing rule costs nothing.
+- Counts live in `chrome.storage.local` (`proTries`) and never leave the
+  device. Only the background worker takes a use, so two tabs cannot spend the
+  same one. Free still never contacts Sether.
+- When a free use is spent, a countdown card shows when it is back, what keeps
+  working, and the free 7-day trial. The popup's *Try Pro free* meter shows
+  the same counts. The page card relocates if the Shield panel opens under it.
+- In-page file check with no use left: the file is held unchecked; send without
+  a check warns that personal details may reach the AI.
+
+### Fixed
+
+- OCR no longer joins a table row that has its own columns into a wrapped value
+  from the row above (`src/files/ocr-core.ts`).
+- Guard wording for labels across locales and the 0.6.2 e2e coverage.
+- Sample watchlist CSV uses only fictional people and reserved example domains
+  (no founder personal data).
+
 ## 0.7.0 - 2026-12-14
 
 Screenshots and documents carry the same personal data prompts do. Sether now

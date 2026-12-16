@@ -166,7 +166,7 @@ try {
   await send(a);
   await a.mouse.click(5, 5);
   await addReply(a, `<div data-message-author-role="assistant"><div class="markdown prose"><p id="ans">I will write to ${label} today.</p></div></div>`);
-  ok('guard × : the notice opened for the echoed label', /decoys appeared/i.test(await panelText(a)));
+  ok('guard × : the notice opened for the echoed label, and calls it a label', /labels appeared/i.test(await panelText(a)) && !/decoys appeared/i.test(await panelText(a)));
   await a.click(`${H}.rg-skip`);
   await settle(300);
   ok('guard × : dismissing the only row closes the notice', (await panelText(a)) === '');
@@ -197,7 +197,7 @@ try {
   await browser.defaultBrowserContext().overridePermissions(ORIGIN, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
   await addReply(a, `<div data-content-search-unit-key="t-9:1:assistant" id="r2"><h6 class="sr-only">ChatGPT said:</h6>
     <div class="markdown"><p>Noted, I will contact ${label}.</p><button>Copy</button></div></div>`);
-  ok('copy: the new reply opens the notice by itself', /decoys appeared/i.test(await panelText(a)));
+  ok('copy: the new reply opens the notice by itself', /labels appeared/i.test(await panelText(a)));
   await a.bringToFront();
   await a.click(`${H}.rg-copy-restored`);
   await settle(300);

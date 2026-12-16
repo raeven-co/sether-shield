@@ -115,6 +115,12 @@
   "decoysInReply": {
     "message": "Tus señuelos aparecen en esta respuesta"
   },
+  "labelsInReply": {
+    "message": "Tus etiquetas aparecen en esta respuesta"
+  },
+  "replacementsInReply": {
+    "message": "Tus etiquetas y señuelos aparecen en esta respuesta"
+  },
   "copyRealValues": {
     "message": "Copiar respuesta con valores reales"
   },
@@ -943,9 +949,6 @@
   "proTitle": {
     "message": "Sether Pro"
   },
-  "proBadge": {
-    "message": "Pro"
-  },
   "proStateFree": {
     "message": "Gratis"
   },
@@ -969,7 +972,7 @@
     "message": "En pausa"
   },
   "proHintFree": {
-    "message": "La versión gratuita no necesita cuenta y nunca contacta con Sether. Pro añade señuelos, tu propia lista de vigilancia y reglas, e imágenes y documentos."
+    "message": "La versión gratuita no necesita cuenta y nunca contacta con Sether. Pro quita los límites de señuelos, tu lista de vigilancia, tus reglas y la revisión de archivos."
   },
   "proCodePlaceholder": {
     "message": "Pega tu código de activación"
@@ -1010,22 +1013,199 @@
   "proPausedNote": {
     "message": "Pro está en pausa porque Sether no pudo renovarlo. La versión gratuita sigue funcionando."
   },
-  "proNeedDecoy": {
-    "message": "Los señuelos son parte de Sether Pro."
-  },
-  "proNeedWatchlist": {
-    "message": "Importar una lista de vigilancia es parte de Sether Pro. Los términos que ya tienes te siguen protegiendo."
-  },
-  "proNeedRules": {
-    "message": "Añadir o editar reglas es parte de Sether Pro. Las reglas que ya tienes siguen funcionando."
-  },
-  "proNeedFiles": {
-    "message": "Las imágenes y documentos son parte de Sether Pro."
-  },
   "proStartTrial": {
     "message": "Empezar la prueba gratis de 7 días"
   },
-  "proFilesUnchecked": {
-    "message": "Sether no revisó este archivo: las imágenes y documentos necesitan Sether Pro."
+  "tryTitle": {
+    "message": "Prueba Pro gratis"
+  },
+  "tryIntro": {
+    "message": "Cada función Pro funciona 5 veces gratis y luego una vez cada 24 horas. Un uso cubre todo un prompt, un archivo, una regla nueva o una importación. Se cuenta solo en este dispositivo."
+  },
+  "tryFeatureDecoy": {
+    "message": "Señuelos"
+  },
+  "tryFeatureWatchlist": {
+    "message": "Importar lista de vigilancia"
+  },
+  "tryFeatureRules": {
+    "message": "Tus propias reglas"
+  },
+  "tryFeatureFiles": {
+    "message": "Imágenes y documentos"
+  },
+  "tryDescDecoy": {
+    "message": "La IA ve un sustituto creíble en lugar del valor real, así su respuesta sigue teniendo sentido. Sether lo devuelve en la respuesta."
+  },
+  "tryDescWatchlist": {
+    "message": "Una lista de vigilancia protege los nombres y números que solo tú conoces: clientes, proyectos, números de cuenta. Impórtala una vez desde un archivo sencillo."
+  },
+  "tryDescRules": {
+    "message": "Tus propias reglas detectan lo que Sether no puede conocer, como los números de ticket o de contrato de tu empresa."
+  },
+  "tryDescFiles": {
+    "message": "Sether lee capturas, PDF y archivos de Office en este dispositivo y tapa lo que encuentra antes de que el chat los reciba."
+  },
+  "tryWaitDecoy": {
+    "message": "Señuelo gratis usado por ahora"
+  },
+  "tryWaitWatchlist": {
+    "message": "Importación gratis usada por ahora"
+  },
+  "tryWaitRules": {
+    "message": "Regla nueva gratis usada por ahora"
+  },
+  "tryWaitFiles": {
+    "message": "Revisión de archivos gratis usada por ahora"
+  },
+  "tryReadyNow": {
+    "message": "$FEATURE$: tu uso gratis está de vuelta.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryKeepDecoy": {
+    "message": "Mientras tanto, etiquetas como [Name 1] protegen tu prompt."
+  },
+  "tryKeepWatchlist": {
+    "message": "Los términos que ya importaste te siguen protegiendo."
+  },
+  "tryKeepRules": {
+    "message": "Las reglas que ya tienes siguen funcionando."
+  },
+  "tryKeepFiles": {
+    "message": "El texto que escribes o pegas se sigue revisando como siempre."
+  },
+  "tryTagLeft": {
+    "message": "$COUNT$ gratis",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTagToday": {
+    "message": "gratis hoy"
+  },
+  "tryStatusLeft": {
+    "message": "quedan $COUNT$ de $TOTAL$",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryStatusReady": {
+    "message": "1 uso gratis listo"
+  },
+  "tryUsedWelcome": {
+    "message": "$FEATURE$: usados $USED$ de $TOTAL$ usos gratis.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      },
+      "USED": {
+        "content": "$2"
+      },
+      "TOTAL": {
+        "content": "$3"
+      }
+    }
+  },
+  "tryUsedLast": {
+    "message": "$FEATURE$: era el último de tus $TOTAL$ usos gratis. A partir de ahora, uno al día, o sin límite con Pro.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryUsedDaily": {
+    "message": "$FEATURE$: tu uso gratis por ahora. El siguiente estará listo en 24 horas.",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTagLeftOne": {
+    "message": "1 gratis"
+  },
+  "tryUsedDecoy": {
+    "message": "Señuelos activados para todo este prompt: uso gratis $USED$ de $TOTAL$.",
+    "placeholders": {
+      "USED": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryWhen": {
+    "message": "$DAY$ a las $TIME$",
+    "placeholders": {
+      "DAY": {
+        "content": "$1"
+      },
+      "TIME": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryBackAt": {
+    "message": "Vuelve $WHEN$",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryIn": {
+    "message": "en $TIME$",
+    "placeholders": {
+      "TIME": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTrialNote": {
+    "message": "Necesita una cuenta gratis de sether.ai. Sin tarjeta, sin cobro automático."
+  },
+  "tryFileHeldTitle": {
+    "message": "Sether no puede revisar este archivo ahora"
+  },
+  "tryFileHeldIntro": {
+    "message": "Ya usaste tu revisión gratis, así que el chat no ha recibido este archivo. Quítalo, o envíalo sin revisar: los datos personales que contenga pueden llegar a la IA."
+  },
+  "tryNextCheck": {
+    "message": "Próxima revisión gratis $WHEN$.",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryFileUnchecked": {
+    "message": "Sin revisar"
+  },
+  "tryFileTrial": {
+    "message": "Revisar cada archivo: prueba gratis de 7 días"
+  },
+  "tryFilesHeldState": {
+    "message": "Activado. Retiene archivos hasta $WHEN$",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
   }
 }

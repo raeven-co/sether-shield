@@ -78,6 +78,25 @@ check('find: and covered on both lines (one box per line)', card?.boxes.length, 
 const email = found.find((f) => f.type === 'EMAIL');
 check('find: the email box spans both words, padded', email && [email.boxes[0].x0, email.boxes[0].x1], [43, 200]);
 
+// A two-column table (label | value): the next row's label is not part of a name.
+const TABLE = [
+  'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext',
+  row(1, 1, 10, 10, 50, 20, 'Name'),
+  row(1, 2, 200, 10, 45, 20, 'Maya'),
+  row(1, 3, 250, 10, 45, 20, 'Chen'),
+  row(2, 1, 10, 40, 50, 20, 'Email'),
+  row(2, 2, 200, 40, 200, 20, 'maya@northstar.example'),
+  row(3, 1, 10, 70, 50, 20, 'Phone'),
+  row(3, 2, 200, 70, 20, 20, '+1'),
+  row(3, 3, 225, 70, 110, 20, '202-555-0148'),
+].join('\n');
+const tableWords = m.parseTsv(TABLE);
+check('text: a new table row is never joined onto the line above', m.pageText(tableWords, true).text.includes('Chen Email'), false);
+const tableFound = m.findOnPage(tableWords, m.detect, 2);
+check('find: a name in a table stops at the end of its cell', tableFound.filter((f) => f.type === 'NAME').map((f) => f.value), ['Maya Chen']);
+check('find: no finding covers the next row\'s label', tableFound.some((f) => f.words.includes(3)), false);
+check('find: the email and phone rows are still found', ['EMAIL', 'PHONE'].every((t) => tableFound.some((f) => f.type === t)), true);
+
 // Part of a word: "email:ada@x.io" read as one word, only the address covered.
 const one = [{ text: 'email:ada@x.io', x0: 0, y0: 0, x1: 140, y1: 20, line: 1 }];
 const partial = m.findOnPage(one, m.detect, 0);

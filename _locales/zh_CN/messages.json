@@ -115,6 +115,12 @@
   "decoysInReply": {
     "message": "您的诱饵出现在此回复中"
   },
+  "labelsInReply": {
+    "message": "您的标签出现在此回复中"
+  },
+  "replacementsInReply": {
+    "message": "您的标签和诱饵出现在此回复中"
+  },
   "copyRealValues": {
     "message": "复制含真实值的回复"
   },
@@ -943,9 +949,6 @@
   "proTitle": {
     "message": "Sether Pro"
   },
-  "proBadge": {
-    "message": "Pro"
-  },
   "proStateFree": {
     "message": "免费版"
   },
@@ -969,7 +972,7 @@
     "message": "已暂停"
   },
   "proHintFree": {
-    "message": "免费版无需账户，也从不联系 Sether。Pro 增加诱饵、您自己的监视列表和规则，以及图片和文档。"
+    "message": "免费版无需账户，也从不联系 Sether。Pro 取消诱饵、监视列表、自定义规则和文件检查的次数限制。"
   },
   "proCodePlaceholder": {
     "message": "粘贴您的激活码"
@@ -1010,22 +1013,199 @@
   "proPausedNote": {
     "message": "由于 Sether 无法续期，Pro 已暂停。免费版照常可用。"
   },
-  "proNeedDecoy": {
-    "message": "诱饵属于 Sether Pro 功能。"
-  },
-  "proNeedWatchlist": {
-    "message": "导入监视列表属于 Sether Pro 功能。您已有的条目会继续保护您。"
-  },
-  "proNeedRules": {
-    "message": "添加或编辑规则属于 Sether Pro 功能。您已有的规则会继续生效。"
-  },
-  "proNeedFiles": {
-    "message": "图片和文档属于 Sether Pro 功能。"
-  },
   "proStartTrial": {
     "message": "开始 7 天免费试用"
   },
-  "proFilesUnchecked": {
-    "message": "Sether 未检查此文件：图片和文档需要 Sether Pro。"
+  "tryTitle": {
+    "message": "免费试用 Pro"
+  },
+  "tryIntro": {
+    "message": "每项 Pro 功能可免费使用 5 次，之后每 24 小时一次。一次使用涵盖一整条提示词、一个文件、一条新规则或一次导入。只在本设备上计数。"
+  },
+  "tryFeatureDecoy": {
+    "message": "诱饵"
+  },
+  "tryFeatureWatchlist": {
+    "message": "导入监视列表"
+  },
+  "tryFeatureRules": {
+    "message": "自定义规则"
+  },
+  "tryFeatureFiles": {
+    "message": "图片和文档"
+  },
+  "tryDescDecoy": {
+    "message": "AI 看到的是一个可信的替身而不是真实内容，所以回答依然通顺。Sether 会在回复中换回真实内容。"
+  },
+  "tryDescWatchlist": {
+    "message": "监视列表保护只有您知道的名字和号码：客户、项目、账号。从一个简单文件导入一次即可。"
+  },
+  "tryDescRules": {
+    "message": "自定义规则能捕捉 Sether 无从得知的内容，比如贵公司的工单号或合同号。"
+  },
+  "tryDescFiles": {
+    "message": "Sether 在本设备上读取截图、PDF 和 Office 文件，在聊天收到之前遮盖发现的内容。"
+  },
+  "tryWaitDecoy": {
+    "message": "免费诱饵暂时已用完"
+  },
+  "tryWaitWatchlist": {
+    "message": "免费导入暂时已用完"
+  },
+  "tryWaitRules": {
+    "message": "免费新规则暂时已用完"
+  },
+  "tryWaitFiles": {
+    "message": "免费文件检查暂时已用完"
+  },
+  "tryReadyNow": {
+    "message": "$FEATURE$：免费使用已恢复。",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryKeepDecoy": {
+    "message": "在此之前，[Name 1] 这样的标签会继续保护您的提示词。"
+  },
+  "tryKeepWatchlist": {
+    "message": "已导入的条目会继续保护您。"
+  },
+  "tryKeepRules": {
+    "message": "您已有的规则会继续生效。"
+  },
+  "tryKeepFiles": {
+    "message": "您输入或粘贴的文字仍会照常检查。"
+  },
+  "tryTagLeft": {
+    "message": "免费 $COUNT$ 次",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTagToday": {
+    "message": "今日免费"
+  },
+  "tryStatusLeft": {
+    "message": "剩余 $COUNT$/$TOTAL$ 次",
+    "placeholders": {
+      "COUNT": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryStatusReady": {
+    "message": "1 次免费使用可用"
+  },
+  "tryUsedWelcome": {
+    "message": "$FEATURE$：已用 $USED$/$TOTAL$ 次免费使用。",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      },
+      "USED": {
+        "content": "$2"
+      },
+      "TOTAL": {
+        "content": "$3"
+      }
+    }
+  },
+  "tryUsedLast": {
+    "message": "$FEATURE$：这是您 $TOTAL$ 次免费使用中的最后一次。之后每天一次，或使用 Pro 不限次数。",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryUsedDaily": {
+    "message": "$FEATURE$：您这次的免费使用。下一次将在 24 小时后可用。",
+    "placeholders": {
+      "FEATURE": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTagLeftOne": {
+    "message": "免费 1 次"
+  },
+  "tryUsedDecoy": {
+    "message": "整条提示词已启用诱饵：第 $USED$/$TOTAL$ 次免费使用。",
+    "placeholders": {
+      "USED": {
+        "content": "$1"
+      },
+      "TOTAL": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryWhen": {
+    "message": "$DAY$ $TIME$",
+    "placeholders": {
+      "DAY": {
+        "content": "$1"
+      },
+      "TIME": {
+        "content": "$2"
+      }
+    }
+  },
+  "tryBackAt": {
+    "message": "恢复时间：$WHEN$",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryIn": {
+    "message": "还有 $TIME$",
+    "placeholders": {
+      "TIME": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryTrialNote": {
+    "message": "需要一个免费的 sether.ai 账户。无需银行卡，不会自动扣费。"
+  },
+  "tryFileHeldTitle": {
+    "message": "Sether 现在无法检查此文件"
+  },
+  "tryFileHeldIntro": {
+    "message": "您的免费文件检查已用完，所以聊天尚未收到此文件。您可以移除它，或不经检查直接发送——其中的个人详情可能到达 AI。"
+  },
+  "tryNextCheck": {
+    "message": "下次免费检查：$WHEN$。",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryFileUnchecked": {
+    "message": "未检查"
+  },
+  "tryFileTrial": {
+    "message": "检查每个文件：免费试用 7 天"
+  },
+  "tryFilesHeldState": {
+    "message": "已开启。暂扣文件至 $WHEN$",
+    "placeholders": {
+      "WHEN": {
+        "content": "$1"
+      }
+    }
   }
 }

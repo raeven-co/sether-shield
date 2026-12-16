@@ -1,12 +1,16 @@
-// Sether Pro end-to-end checks (0.7.0), in real Chrome with the unpacked extension.
+// Sether Pro end-to-end checks (0.7.0, free tries 0.7.1), in real Chrome with
+// the unpacked extension.
 //
-//   Free:  every Pro feature explains itself where it is (page, right-click,
-//          popup, Composer) and nothing Pro happens; watchlist decoy terms
-//          still mask; a file on a chat site is not held but noted; the
-//          extension makes no network request at all.
+//   Free, every free use spent (tries.e2e.mjs covers the uses themselves):
+//          every Pro feature shows the countdown card where it is (page,
+//          right-click, popup, Composer) and nothing Pro happens; watchlist
+//          decoy terms still mask; a file on a chat site is held, unchecked,
+//          until the user removes it or sends it; the extension makes no
+//          network request at all.
 //   Pro (test build): activation from the popup against a local issuer:
 //          malformed, refused, no-plan and good codes; what the request
-//          carries; Pro features unlock everywhere; renewal near the end;
+//          carries; Pro features unlock everywhere and never take a free
+//          use; renewal near the end;
 //          a failed renewal keeps the pass; an expired pass pauses; a forged
 //          pass is refused; Remove goes back to Free.
 //   Live (production build, EXT_PATH=unzipped zip): a refused code against
@@ -55,6 +59,14 @@ const ok = (name, cond, detail) => {
   else { fail++; console.log(`FAIL  ${name}${detail === undefined ? '' : `  (${JSON.stringify(detail)})`}`); }
 };
 const settle = (ms = 700) => new Promise((r) => setTimeout(r, ms));
+async function waitFor(check, ms = 8_000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    if (await check()) return true;
+    await settle(200);
+  }
+  return false;
+}
 const SHOT_DIR = process.env.SHOT_DIR;
 const shot = (page, name) => (SHOT_DIR ? page.screenshot({ path: join(SHOT_DIR, name), fullPage: true }).catch(() => {}) : null);
 const raw = JSON.parse(readFileSync(join(ROOT, '_locales', 'en', 'messages.json'), 'utf8'));
@@ -149,8 +161,18 @@ const setLocal = (o) => sw.evaluate((x) => chrome.storage.local.set(x), o);
 const getLocal = (k) => sw.evaluate((key) => chrome.storage.local.get(key).then((r) => r[key]), k);
 const H = '#sether-shield-host >>> ';
 const inShadow = (page, hostId, src) => page.evaluate((id, s) => new Function('root', s)(document.getElementById(id)?.shadowRoot), hostId, src);
-const noticeText = (page) => inShadow(page, 'sether-shield-notice', "return root?.querySelector('.t')?.textContent ?? null");
-const noticeAction = (page) => inShadow(page, 'sether-shield-notice', "return root?.querySelector('.open')?.textContent ?? null");
+// The countdown card a spent feature shows, in the page's corner.
+const waitTitle = (page) => inShadow(page, 'sether-shield-notice', "return root?.querySelector('.swc-title')?.textContent ?? null");
+const waitLeft = (page) => inShadow(page, 'sether-shield-notice', "return root?.querySelector('.swc-left')?.textContent ?? null");
+const waitWhen = (page) => inShadow(page, 'sether-shield-notice', "return root?.querySelector('.swc-when')?.textContent ?? null");
+const waitTrial = (page) => inShadow(page, 'sether-shield-notice', "return root?.querySelector('.swc-trial')?.textContent ?? null");
+/** A wait as the extension writes it in English: "23h 59m", "29m 59s", "12s". */
+const DURATION = /^(\d{1,2}h \d{1,2}m|\d{1,2}m \d{1,2}s|\d{1,2}s)$/;
+const isWaitTag = (t) => typeof t === 'string' && t.startsWith('⏳ ') && DURATION.test(t.slice(2));
+/** Every Pro feature's five free uses and today's one taken: decoys 23.5 h
+ *  ago (back in half an hour, so the card's wait shows seconds and ticks),
+ *  the others a minute ago. */
+const allSpent = () => Object.fromEntries(['decoy', 'watchlist', 'rules', 'files'].map((f) => [f, { used: 5, last: Date.now() - (f === 'decoy' ? 23.5 * 3_600_000 : 60_000) }]));
 
 async function chatPage() {
   const p = await browser.newPage();
@@ -179,6 +201,7 @@ const text = (page, sel) => page.$eval(sel, (n) => n.textContent.trim()).catch((
 // Laid out, not just un-hidden: a class's display can beat the hidden attribute.
 const visible = (page, sel) => page.$eval(sel, (n) => n.getClientRects().length > 0).catch(() => false);
 const hasTag = (page, sel) => page.$eval(sel, (n) => !!n.querySelector('.pro-tag')).catch(() => false);
+const waitTag = (page, sel) => page.$eval(sel, (n) => n.querySelector('.pro-tag.wait')?.textContent ?? null).catch(() => null);
 async function activate(pop, code) {
   await pop.$eval('#proCode', (n, v) => { n.value = v; }, code);
   await pop.click('#proActivateBtn');
@@ -187,34 +210,41 @@ async function activate(pop, code) {
 }
 
 try {
+  const spent = allSpent();
   await setLocal({
     siteSettings: { allowedSites: [ORIGIN], defaultsRev: 1 },
     settings: { enabled: true, aliasMode: false, checkFiles: true },
     customTerms: [{ id: 't1', term: 'Project Kestrel', action: 'decoy', matchCase: false, wholeWord: true, enabled: true }],
+    proTries: spent,
   });
   await settle(300);
 
-  // ── Free: the page ──────────────────────────────────────────────────────────
+  // ── Free, uses spent: the page ──────────────────────────────────────────────
   const a = await chatPage();
   await typeInto(a, 'Email ada.obi@outlook.com about Project Kestrel');
   await openPanel(a);
-  ok('free page: the panel marks Decoy as Pro',
-    await inShadow(a, 'sether-shield-host', "return !!root.querySelector('.panel.show .mode-btn[data-mode=\"decoy\"] .pro-tag')"));
+  const decoyTag = await inShadow(a, 'sether-shield-host', "return root.querySelector('.panel.show .mode-btn[data-mode=\"decoy\"] .pro-tag.wait')?.textContent ?? null");
+  ok('spent page: the panel shows when Decoy is back', isWaitTag(decoyTag), decoyTag);
   await clickInPanel(a, '.mode-btn[data-mode="decoy"]');
   await settle(300);
-  ok('free page: Decoy explains it is Pro', (await noticeText(a)) === en('proNeedDecoy'), await noticeText(a));
-  ok('free page: and offers the trial', (await noticeAction(a)) === en('proStartTrial'));
-  ok('free page: decoy mode was not switched on', (await getLocal('settings'))?.aliasMode === false);
+  ok('spent page: Decoy shows the countdown card', (await waitTitle(a)) === en('tryWaitDecoy'), await waitTitle(a));
+  ok('spent page: the card says when, as a time of day', /^Back today at \d{1,2}:\d\d\s?[AP]M$|^Back tomorrow at /.test((await waitWhen(a)) ?? ''), await waitWhen(a));
+  const t1 = await waitLeft(a);
+  ok('spent page: and the wait, in half an hour', /^in (29|30)m \d{1,2}s$/.test(t1 ?? ''), t1);
+  await settle(1300);
+  ok('spent page: and it ticks', (await waitLeft(a)) !== t1, [t1, await waitLeft(a)]);
+  ok('spent page: and offers the trial', (await waitTrial(a)) === `${en('proStartTrial')} ↗`, await waitTrial(a));
+  ok('spent page: decoy mode was not switched on', (await getLocal('settings'))?.aliasMode === false);
   await a.evaluate(() => document.getElementById('sether-shield-notice')?.remove());
   await clickInPanel(a, '.match-suggest');
   await settle(300);
-  ok('free page: a row\'s "Pick a decoy" explains it is Pro', (await noticeText(a)) === en('proNeedDecoy'), await noticeText(a));
-  ok('free page: and offers no decoys', !(await inShadow(a, 'sether-shield-host', "return !!root.querySelector('.panel.show .chips')")));
+  ok('spent page: a row\'s "Pick a decoy" shows the countdown', (await waitTitle(a)) === en('tryWaitDecoy'), await waitTitle(a));
+  ok('spent page: and offers no decoys', !(await inShadow(a, 'sether-shield-host', "return !!root.querySelector('.panel.show .chips')")));
   await shot(a, 'pro-free-page-notice.png');
   const accountTab = browser.waitForTarget((t) => t.url().startsWith('https://sether.ai/account'), { timeout: 5000 }).catch(() => null);
-  await a.click('#sether-shield-notice >>> .open');
+  await a.click('#sether-shield-notice >>> .swc-trial');
   const opened = await accountTab;
-  ok('free page: the trial button opens sether.ai/account', opened !== null);
+  ok('spent page: the trial button opens sether.ai/account', opened !== null);
   if (opened) await (await opened.page())?.close().catch(() => {});
   await a.bringToFront();
   await settle(300);
@@ -222,9 +252,11 @@ try {
   await clickInPanel(a, '.scrub');
   await settle(800);
   const scrubbed = await editorText(a);
-  ok('free page: Scrub all uses a label, not a decoy', scrubbed.includes('[Email 1]') && !scrubbed.includes('ada.obi@outlook.com'), scrubbed);
-  ok('free page: a watchlist decoy term still never goes out in clear', !/Project Kestrel/.test(scrubbed), scrubbed);
-  ok('free page: and it is masked rather than decoyed', /•|\[Watchlist/.test(scrubbed), scrubbed);
+  ok('spent page: Scrub all uses a label, not a decoy', scrubbed.includes('[Email 1]') && !scrubbed.includes('ada.obi@outlook.com'), scrubbed);
+  ok('spent page: a watchlist decoy term still never goes out in clear', !/Project Kestrel/.test(scrubbed), scrubbed);
+  ok('spent page: and it is masked rather than decoyed', /•|\[Watchlist/.test(scrubbed), scrubbed);
+  const triesNow = await getLocal('proTries');
+  ok('spent page: no use was taken', Object.keys(spent).every((f) => triesNow?.[f]?.last === spent[f].last && triesNow[f].used === 5), triesNow);
 
   await a.close();
 
@@ -239,71 +271,88 @@ try {
   });
   await sw.evaluate((id) => chrome.tabs.sendMessage(id, { action: 'contextAction', mode: 'decoy', selectionText: 'Ngozi' }).catch(() => null), tabId);
   await settle(500);
-  ok('free right-click: Swap for a decoy explains it is Pro', (await noticeText(b)) === en('proNeedDecoy'), await noticeText(b));
-  ok('free right-click: the text is left as it was', (await editorText(b)).includes('Ngozi'));
+  ok('spent right-click: Swap for a decoy shows the countdown', (await waitTitle(b)) === en('tryWaitDecoy'), await waitTitle(b));
+  const rightClicked = await editorText(b);
+  ok('spent right-click: the name is labelled instead, never left in clear', !rightClicked.includes('Ngozi') && /\[(Name|Item) \d+\]/.test(rightClicked), rightClicked);
+  await shot(b, 'pro-spent-right-click.png');
 
-  // A file on a chat site with "Check images & files" on but no Pro
+  // A file on a chat site with "Check images & files" on, its free checks spent.
+  // The file is read first (so a failed read stays free); then the claim refuses.
+  await b.evaluate(() => document.getElementById('sether-shield-notice')?.remove());
   await (await b.$('#attach')).uploadFile(PNG_PATH);
-  await settle(800);
-  ok('free file: the site gets the file (nothing is held)', (await b.evaluate(() => window.received)).includes('screenshot.png'));
-  ok('free file: Sether says it did not check it', (await noticeText(b)) === en('proFilesUnchecked'), await noticeText(b));
-  ok('free file: no hold card appears', !(await inShadow(b, 'sether-shield-host', "return !!root.querySelector('.fc-hd')")));
+  const heldTitle = `🛡 ${en('tryFileHeldTitle')}`;
+  ok('spent file: the site does not get the file yet', (await b.evaluate(() => window.received)).length === 0, await b.evaluate(() => window.received));
+  ok('spent file: the panel says Sether cannot check it now', await waitFor(async () =>
+    (await inShadow(b, 'sether-shield-host', "return root.querySelector('.panel.show .fc-hd')?.textContent ?? null")) === heldTitle, 10_000));
+  ok('spent file: no corner card on top of it', (await waitTitle(b)) === null);
+  await shot(b, 'pro-spent-file-held.png');
+  await clickInPanel(b, '.fc-remove');
+  await settle(600);
+  ok('spent file: Remove keeps it from the site', (await b.evaluate(() => window.received)).length === 0);
+  ok('spent file: and no use was taken', (await getLocal('proTries'))?.files?.used === 5 && (await getLocal('proTries')).files.last === spent.files.last);
   await b.close();
 
-  // ── Free: the Composer ──────────────────────────────────────────────────────
+  // ── Free, uses spent: the Composer ──────────────────────────────────────────
   const c = await browser.newPage();
   await c.goto(`${EXT_ORIGIN}/composer.html`, { waitUntil: 'networkidle0' });
   await settle(600);
-  ok('free composer: Decoy is marked Pro', await hasTag(c, '#decoyModeBtn'));
-  ok('free composer: the attach button is marked Pro', await hasTag(c, '#attachBtn'));
+  ok('spent composer: Decoy shows when it is back', isWaitTag(await waitTag(c, '#decoyModeBtn')), await waitTag(c, '#decoyModeBtn'));
+  ok('spent composer: so does the attach button', isWaitTag(await waitTag(c, '#attachBtn')), await waitTag(c, '#attachBtn'));
   await c.click('#decoyModeBtn');
   await settle(300);
-  ok('free composer: Decoy explains it is Pro', (await text(c, '#notice'))?.startsWith(en('proNeedDecoy')), await text(c, '#notice'));
-  ok('free composer: with a link to the trial', await c.$eval('#notice a', (n) => n.href).catch(() => null) === 'https://sether.ai/account');
-  ok('free composer: labels stay selected', await c.$eval('.mode-btn[data-mode="mask"]', (n) => n.classList.contains('active')));
+  ok('spent composer: Decoy shows the countdown card', (await text(c, '#notice .swc-title')) === en('tryWaitDecoy'), await text(c, '#notice'));
+  ok('spent composer: with the trial button', (await text(c, '#notice .swc-trial')) === `${en('proStartTrial')} ↗`);
+  ok('spent composer: the card is not a second live region', await c.$eval('#notice .swc', (n) => !n.hasAttribute('role')));
+  ok('spent composer: labels stay selected', await c.$eval('.mode-btn[data-mode="mask"]', (n) => n.classList.contains('active')));
   await (await c.$('#fileIn')).uploadFile(PNG_PATH);
   await settle(800);
-  ok('free composer: a file explains images are Pro', (await text(c, '#notice'))?.startsWith(en('proNeedFiles')), await text(c, '#notice'));
-  ok('free composer: and the file view does not open', !(await visible(c, '#fileView')));
+  ok('spent composer: a file shows the files countdown', (await text(c, '#notice .swc-title')) === en('tryWaitFiles'), await text(c, '#notice'));
+  ok('spent composer: and the file view does not open', !(await visible(c, '#fileView')));
   await shot(c, 'pro-free-composer.png');
   await c.close();
 
-  // ── Free: the popup ─────────────────────────────────────────────────────────
+  // ── Free, uses spent: the popup ─────────────────────────────────────────────
   let pop = await popup();
-  ok('free popup: Sether Pro card says Free', (await text(pop, '#proState')) === en('proStateFree'));
-  ok('free popup: explains Free never contacts Sether', (await text(pop, '#proHint')) === en('proHintFree'));
-  ok('free popup: activation code box is there', await visible(pop, '#proCode'));
-  ok('free popup: the trial link goes to sether.ai/account', await pop.$eval('#proGetCode', (n) => n.href) === 'https://sether.ai/account');
-  ok('free popup: no Check again / Remove without a code', !(await visible(pop, '#proActions')));
+  ok('spent popup: Sether Pro card says Free', (await text(pop, '#proState')) === en('proStateFree'));
+  ok('spent popup: explains Free never contacts Sether', (await text(pop, '#proHint')) === en('proHintFree'));
+  ok('spent popup: activation code box is there', await visible(pop, '#proCode'));
+  ok('spent popup: the trial link goes to sether.ai/account', await pop.$eval('#proGetCode', (n) => n.href) === 'https://sether.ai/account');
+  ok('spent popup: no Check again / Remove without a code', !(await visible(pop, '#proActions')));
+  ok('spent popup: the Try Pro free meter lists the four features', (await pop.$$eval('#tryList .try-row', (r) => r.length)) === 4);
+  const times = await pop.$$eval('#tryList .try-status.wait .try-time', (r) => r.map((n) => n.textContent));
+  ok('spent popup: each one counting down', times.length === 4 && times.every((t) => DURATION.test(t)), times);
   for (const [sel, name] of [['#lblDecoyMode', 'Decoy mode'], ['#lblCheckFiles', 'Check images & files'], ['#addRuleBtn', 'Add rule'], ['#importTermsBtn', 'Import file']]) {
-    ok(`free popup: ${name} is marked Pro`, await hasTag(pop, sel));
+    ok(`spent popup: ${name} shows when it is back`, isWaitTag(await waitTag(pop, sel)), await waitTag(pop, sel));
   }
-  ok('free popup: Check images & files shows off (Pro needed) though it is set', !(await pop.$eval('#checkFilesToggle', (n) => n.checked)));
+  ok('spent popup: Check images & files stays on (files are held, not let through)', await pop.$eval('#checkFilesToggle', (n) => n.checked));
+  ok('spent popup: and says until when it holds them', /^On\. Holds files until (today|tomorrow) at /.test((await text(pop, '#checkFilesState')) ?? ''), await text(pop, '#checkFilesState'));
   await pop.click('#decoyModeToggle + .slider');
   await settle(300);
-  ok('free popup: Decoy mode will not switch on', !(await pop.$eval('#decoyModeToggle', (n) => n.checked)));
-  ok('free popup: and says why', (await text(pop, '#proMsg'))?.startsWith(en('proNeedDecoy')), await text(pop, '#proMsg'));
-  ok('free popup: the setting is untouched', (await getLocal('settings'))?.aliasMode === false);
+  ok('spent popup: Decoy mode will not switch on', !(await pop.$eval('#decoyModeToggle', (n) => n.checked)));
+  ok('spent popup: and shows the countdown', (await text(pop, '#proMsg .swc-title')) === en('tryWaitDecoy'), await text(pop, '#proMsg'));
+  ok('spent popup: the setting is untouched', (await getLocal('settings'))?.aliasMode === false);
+  await shot(pop, 'pro-free-popup.png');
   await pop.click('#checkFilesToggle + .slider');
   await settle(300);
-  ok('free popup: Check images & files will not switch on', !(await pop.$eval('#checkFilesToggle', (n) => n.checked)));
-  ok('free popup: and says why', (await text(pop, '#proMsg'))?.startsWith(en('proNeedFiles')));
-  await shot(pop, 'pro-free-popup.png');
+  ok('spent popup: Check images & files can be switched off', (await getLocal('settings'))?.checkFiles === false);
+  await pop.click('#checkFilesToggle + .slider');
+  await settle(300);
+  ok('spent popup: and back on, without a use', (await getLocal('settings'))?.checkFiles === true && (await getLocal('proTries'))?.files?.last === spent.files.last);
   await pop.click('.tab-btn[data-tab="rules"]');
   await settle(200);
   await pop.click('#addRuleBtn');
   await settle(300);
-  ok('free popup: Add rule does not open the editor', !(await pop.$eval('#addRuleOverlay', (n) => n.classList.contains('open'))));
-  ok('free popup: and says existing rules keep working', (await text(pop, '#rulesMsg'))?.startsWith(en('proNeedRules')));
+  ok('spent popup: Add rule does not open the editor', !(await pop.$eval('#addRuleOverlay', (n) => n.classList.contains('open'))));
+  ok('spent popup: and says existing rules keep working', (await text(pop, '#rulesMsg .swc-keep')) === en('tryKeepRules'));
   const chooser = pop.waitForFileChooser({ timeout: 800 }).then(() => true, () => false);
   await pop.click('#importTermsBtn');
-  ok('free popup: Import file does not open a file picker', !(await chooser));
-  ok('free popup: and says existing terms keep protecting', (await text(pop, '#termsMsg'))?.startsWith(en('proNeedWatchlist')));
+  ok('spent popup: Import file does not open a file picker', !(await chooser));
+  ok('spent popup: and says existing terms keep protecting', (await text(pop, '#termsMsg .swc-keep')) === en('tryKeepWatchlist'));
   const termsCsv = join(tmp, 'terms.csv');
   writeFileSync(termsCsv, 'term,action\nOther Name,mask\n');
   await (await pop.$('#termsFileIn')).uploadFile(termsCsv);
   await settle(500);
-  ok('free popup: a file pushed into the input is refused too', (await getLocal('customTerms'))?.length === 1);
+  ok('spent popup: a file pushed into the input is refused too', (await getLocal('customTerms'))?.length === 1);
   await shot(pop, 'pro-free-rules.png');
   await pop.close();
 
@@ -341,7 +390,8 @@ try {
       swRequests.length > 0 && swRequests.every((u) => u.startsWith(`${TEST_ISSUER}/api/tool-access/activate`)), swRequests);
     await pop.close();
 
-    // ── Pro unlocks the page and the Composer ───────────────────────────────
+    // ── Pro unlocks the page and the Composer, and never takes a free use ───
+    await setLocal({ proTries: {} });
     const d = await chatPage();
     await typeInto(d, 'Email ada.obi@outlook.com today');
     await openPanel(d);
@@ -367,6 +417,23 @@ try {
     await settle(2500);
     ok('pro composer: a file opens in the file view', await visible(e, '#fileView'));
     await e.close();
+    pop = await popup();
+    await pop.click('.tab-btn[data-tab="rules"]');
+    await settle(200);
+    await pop.click('#addRuleBtn');
+    await settle(300);
+    await pop.type('#ruleNameIn', 'Order ids');
+    await pop.click('.type-opt[data-type="keyword"]');
+    await pop.type('#keywordIn', 'ORD-77');
+    await pop.type('#ruleReplacementIn', '[order]');
+    await settle(200);
+    await pop.click('#saveRuleBtn');
+    await settle(600);
+    ok('pro popup: a new rule saves', ((await getLocal('customRules')) ?? []).some((r) => r.name === 'Order ids'));
+    ok('pro popup: with no free-use note', !(await text(pop, '#rulesMsg')), await text(pop, '#rulesMsg'));
+    await pop.close();
+    const proTries = (await getLocal('proTries')) ?? {};
+    ok('pro: decoys, a file and a new rule took no free use', Object.values(proTries).every((r) => !r?.used), proTries);
     await setLocal({ settings: { enabled: true, aliasMode: false, checkFiles: false } });
 
     // ── Renewal ───────────────────────────────────────────────────────────────
